@@ -2,8 +2,13 @@ export type Theme = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'airly.theme'
 
-export const resolveInitialTheme = (stored: string | null, prefersDark: boolean): Theme => {
-  if (stored === 'light' || stored === 'dark') return stored
+export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
+
+export const chosenTheme = (stored: string | null): Theme | null =>
+  stored === 'light' || stored === 'dark' ? stored : null
+
+export const resolveTheme = (chosen: Theme | null, prefersDark: boolean): Theme => {
+  if (chosen !== null) return chosen
   return prefersDark ? 'dark' : 'light'
 }
 

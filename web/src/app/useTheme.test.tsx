@@ -2,16 +2,24 @@ import { act, renderHook } from '@testing-library/react'
 import { THEME_STORAGE_KEY } from '../design-system/theme/theme'
 import { useTheme } from './useTheme'
 
+type ColorSchemeListener = (event: Pick<MediaQueryListEvent, 'matches'>) => void
+
+const colorSchemeListeners = new Set<ColorSchemeListener>()
+
 const stubMatchMedia = (prefersDark: boolean, reducedMotion: boolean): void => {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
       matches: query.includes('prefers-color-scheme') ? prefersDark : reducedMotion,
       media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      addEventListener: (_: string, listener: ColorSchemeListener) => colorSchemeListeners.add(listener),
+      removeEventListener: (_: string, listener: ColorSchemeListener) => colorSchemeListeners.delete(listener),
     })),
   )
+}
+
+const changeSystemTheme = (prefersDark: boolean): void => {
+  act(() => colorSchemeListeners.forEach((listener) => listener({ matches: prefersDark })))
 }
 
 describe('useTheme', () => {
@@ -22,6 +30,7 @@ describe('useTheme', () => {
   })
 
   afterEach(() => {
+    colorSchemeListeners.clear()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     Reflect.deleteProperty(document, 'startViewTransition')
@@ -40,6 +49,45 @@ describe('useTheme', () => {
     expect(result.current.theme).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
+
+  it('does not store until the user toggles', () => {
+    stubMatchMedia(true, false)
+    const { result } = renderHook(() => useTheme())
+    expect(result.current.theme).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+    act(() => result.current.toggleTheme())
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+  })
+
+  it('follows OS changes while nothing is stored', () => {
+    const { result } = renderHook(() => useTheme())
+    expect(result.current.theme).toBe('light')
+    changeSystemTheme(true)
+    expect(result.current.theme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    changeSystemTheme(false)
+    expect(result.current.theme).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+  })
+
+  it('stops following the OS once the user chooses', () => {
+    const { result } = renderHook(() => useTheme())
+    act(() => result.current.toggleTheme())
+    changeSystemTheme(false)
+    expect(result.current.theme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+
+  it('stored choice wins over OS', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'light')
+    stubMatchMedia(true, false)
+    const { result } = renderHook(() => useTheme())
+    expect(result.current.theme).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    changeSystemTheme(true)
+    expect(result.current.theme).toBe('light')
   })
 
   it('works when localStorage throws', () => {
