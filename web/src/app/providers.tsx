@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MotionConfig } from 'motion/react'
+import { MotionConfig, useReducedMotion } from 'motion/react'
 
 interface AppProvidersProps {
   children: ReactNode
@@ -18,10 +18,13 @@ const createQueryClient = (): QueryClient =>
 
 const AppProviders = ({ children }: AppProvidersProps): React.JSX.Element => {
   const [queryClient] = useState(createQueryClient)
+  const prefersReducedMotion = useReducedMotion() === true
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion="user" skipAnimations={prefersReducedMotion}>
+        {children}
+      </MotionConfig>
     </QueryClientProvider>
   )
 }
