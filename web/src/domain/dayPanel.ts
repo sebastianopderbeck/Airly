@@ -23,6 +23,11 @@ export const baggageBadge = (
       ? { tone: 'positive', label: `Incluye valija (+${feeLabel}) · est.` }
       : { tone: 'neutral', label: `Valija +${feeLabel} · est.` }
   }
+  if (cost.kind === 'generic' && feeLabel !== null) {
+    return withBag
+      ? { tone: 'positive', label: `Incluye valija (~+${feeLabel}) · est. genérica` }
+      : { tone: 'neutral', label: `Valija ~${feeLabel} · est. genérica` }
+  }
   if (status === 'notIncluded') return { tone: 'negative', label: 'Sin valija · est.' }
   return { tone: 'neutral', label: 'Valija: sin dato · est.' }
 }

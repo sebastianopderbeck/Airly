@@ -1,11 +1,13 @@
 import type { Flight } from '../api/types'
-import { BAG_FEES, bagFeeFor } from './bagFees'
+import { BAG_FEES, bagFeeFor, genericFeeFor } from './bagFees'
 import type { BagFee } from './bagFees'
 import { BAGGAGE_POLICIES, policyStatus } from './baggagePolicy'
 import type { BaggagePolicy } from './baggagePolicy'
 import { routeScope } from './routeScope'
 
-export type BagCost = { kind: 'included' } | { kind: 'fee'; usd: number } | { kind: 'unknown' }
+export type BagCost = { kind: 'included' } | { kind: 'fee'; usd: number }
+  | { kind: 'generic'; usd: number }
+  | { kind: 'unknown' }
 
 const UNKNOWN: BagCost = { kind: 'unknown' }
 
@@ -20,5 +22,7 @@ export const bagCost = (
   const scope = routeScope(flight.departure.country, flight.arrival.country)
   if (policyStatus(airlineCode, scope, policies) === 'included') return { kind: 'included' }
   const usd = bagFeeFor(airlineCode, scope, fees)
-  return usd === null ? UNKNOWN : { kind: 'fee', usd }
+  if (usd !== null) return { kind: 'fee', usd }
+  const genericUsd = genericFeeFor(scope, fees)
+  return genericUsd === null ? UNKNOWN : { kind: 'generic', usd: genericUsd }
 }

@@ -26,7 +26,10 @@ export const flightRowView = (
   const { currency, rates, withBag } = options
   const cost = bagCost(flight, policies, fees)
   const amount = displayPrice(flight, options, policies, fees) ?? priceIn(flight, currency, rates)
-  const feeLabel = cost.kind === 'fee' ? formatPrice(convertUsd(cost.usd, flight, currency, rates), currency) : null
+  const feeLabel =
+    cost.kind === 'fee' || cost.kind === 'generic'
+      ? formatPrice(convertUsd(cost.usd, flight, currency, rates), currency)
+      : null
   return {
     id: flight.id,
     price: formatPrice(amount, currency),

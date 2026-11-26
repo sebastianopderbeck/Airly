@@ -76,7 +76,9 @@ const americanBagDay = makeFlight({
 const noBagDataDay = makeFlight({
   id: 'ZZ-2027-03-09',
   price: 400,
-  legs: [leg('ZZ', 'Zeta Air', 'EZE', 'MAD', '2027-03-09T10:00:00', '2027-03-10T08:00:00')],
+  departure: { airport: 'EZE', country: 'AR', at: '2027-03-09T10:00:00' },
+  arrival: { airport: 'GRU', country: 'BR', at: '2027-03-09T12:50:00' },
+  legs: [leg('ZZ', 'Zeta Air', 'EZE', 'GRU', '2027-03-09T10:00:00', '2027-03-09T12:50:00')],
 })
 
 const bagMonth = (): MonthResponse =>
@@ -225,13 +227,11 @@ describe('MonthView', () => {
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 
-  it('bag filter leaves days without bag data unpriced', async () => {
+  it('bag filter prices the generic estimate and drops regional flights without bag data', async () => {
     const { fetchMock } = renderMonthView()
     expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 640' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
-    expect(
-      screen.getByRole('button', { name: 'Viernes 12 de marzo, sin vuelos con estos filtros' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 720' })).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 

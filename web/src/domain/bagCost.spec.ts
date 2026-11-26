@@ -30,13 +30,17 @@ describe('bagCost', () => {
     expect(bagCost(flightWithLegs(['XX']), includedPolicies, testFees)).toEqual({ kind: 'included' })
   })
 
-  it('is unknown without policy or fee', () => {
-    expect(bagCost(flightWithLegs(['ZZ']), testPolicies, testFees)).toEqual({ kind: 'unknown' })
+  it('falls back to the generic estimate for an airline without a fee', () => {
+    expect(bagCost(flightWithLegs(['ZZ']), testPolicies, testFees)).toEqual({ kind: 'generic', usd: 50 })
+  })
+
+  it('is unknown when no airline has a fee for the scope', () => {
+    expect(bagCost(flightWithLegs(['ZZ']), testPolicies, new Map())).toEqual({ kind: 'unknown' })
   })
 
   it('uses the airline of the first leg', () => {
     expect(bagCost(flightWithLegs(['IB', 'ZZ']), testPolicies, testFees).kind).toBe('fee')
-    expect(bagCost(flightWithLegs(['ZZ', 'IB']), testPolicies, testFees).kind).toBe('unknown')
+    expect(bagCost(flightWithLegs(['ZZ', 'IB']), testPolicies, testFees).kind).toBe('generic')
   })
 
   it('is unknown without legs', () => {

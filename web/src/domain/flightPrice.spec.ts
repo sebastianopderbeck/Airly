@@ -19,7 +19,11 @@ describe('displayPrice', () => {
   })
 
   it('is null for an unknown bag cost with bag', () => {
-    expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBeNull()
+    expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true }, undefined, new Map())).toBeNull()
+  })
+
+  it('adds the generic estimate for an airline without a fee', () => {
+    expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBe(585)
   })
 
   it('adds the fee in dollars', () => {

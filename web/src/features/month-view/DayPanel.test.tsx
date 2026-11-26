@@ -23,6 +23,8 @@ const summaryOf = (flights: Flight[], state: DaySummary['state'] = 'ok'): DaySum
 const flightsOf = (count: number): Flight[] =>
   Array.from({ length: count }, (_, index) => makeFlight({ id: `F${index}`, price: 520 + index * 10 }))
 
+const REGIONAL_ARRIVAL = { airport: 'GRU', country: 'BR', at: '2027-03-06T09:00:00' }
+
 const RATES = { tarjeta: 1550, oficial: 1190 }
 
 const renderPanel = (overrides: Partial<DayPanelProps> = {}) =>
@@ -86,7 +88,7 @@ describe('DayPanel', () => {
   })
 
   it('lists flights without bag data under their own heading when the filter is on', () => {
-    const unlisted = makeFlight({ id: 'zz', price: 400, legs: [airline('ZZ', 'Otra')] })
+    const unlisted = makeFlight({ id: 'zz', price: 400, arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
     const summary = { ...summaryOf([], 'none'), unpricedFlights: [unlisted] }
     renderPanel({ summary, withBag: true })
     expect(screen.getByText('No hay vuelos con estos filtros este día.')).toBeInTheDocument()
@@ -99,7 +101,7 @@ describe('DayPanel', () => {
 
   it('shows the unpriced section below the priced flights', () => {
     const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
-    const unlisted = makeFlight({ id: 'zz', price: 400, legs: [airline('ZZ', 'Otra')] })
+    const unlisted = makeFlight({ id: 'zz', price: 400, arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
     const summary = { ...summaryOf([american]), unpricedFlights: [unlisted] }
     renderPanel({ summary, withBag: true })
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
@@ -107,17 +109,19 @@ describe('DayPanel', () => {
   })
 
   it('hides the unpriced section with the filter off', () => {
-    const unlisted = makeFlight({ id: 'zz', legs: [airline('ZZ', 'Otra')] })
+    const unlisted = makeFlight({ id: 'zz', arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
     renderPanel({ summary: { ...summaryOf([makeFlight()]), unpricedFlights: [unlisted] } })
     expect(screen.queryByRole('heading', { name: 'Sin dato de valija' })).not.toBeInTheDocument()
   })
 
   it('estimates baggage per flight from its airlines', () => {
-    const iberia = makeFlight({ id: 'ib', legs: [airline('IB', 'Iberia')] })
-    const unlisted = makeFlight({ id: 'zz', legs: [airline('ZZ', 'Otra')] })
-    renderPanel({ summary: summaryOf([iberia, unlisted]) })
+    const iberia = makeFlight({ id: 'ib', arrival: REGIONAL_ARRIVAL, legs: [airline('FO', 'Flybondi')] })
+    const unlisted = makeFlight({ id: 'zz', arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
+    const generic = makeFlight({ id: 'gg', legs: [airline('ZZ', 'Otra')] })
+    renderPanel({ summary: summaryOf([iberia, unlisted, generic]) })
     expect(screen.getByText('Sin valija · est.')).toBeInTheDocument()
     expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
+    expect(screen.getByText('Valija ~US$ 65 · est. genérica')).toBeInTheDocument()
   })
 
   it('flags self transfer', () => {

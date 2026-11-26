@@ -22,5 +22,5 @@ export const displayPrice = (
   if (!withBag) return priceIn(flight, currency, rates)
   const cost = bagCost(flight, policies, fees)
   if (cost.kind === 'unknown') return null
-  return priceIn(flight, currency, rates, cost.kind === 'fee' ? cost.usd : 0)
+  return priceIn(flight, currency, rates, cost.kind === 'included' ? 0 : cost.usd)
 }

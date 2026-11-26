@@ -38,3 +38,23 @@ export const bagFeeFor = (
   scope: RouteScope,
   fees: ReadonlyMap<string, BagFee> = BAG_FEES,
 ): number | null => fees.get(airlineCode)?.byScope[scope] ?? null
+
+const median = (values: number[]): number | null => {
+  if (values.length === 0) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  const upper = sorted[middle] ?? 0
+  const lower = sorted[middle - 1] ?? upper
+  return sorted.length % 2 === 0 ? (lower + upper) / 2 : upper
+}
+
+export const genericFeeFor = (
+  scope: RouteScope,
+  fees: ReadonlyMap<string, BagFee> = BAG_FEES,
+): number | null =>
+  median(
+    [...fees.values()].flatMap(({ byScope }) => {
+      const usd = byScope[scope]
+      return usd === undefined ? [] : [usd]
+    }),
+  )

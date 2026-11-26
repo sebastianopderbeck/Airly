@@ -1,4 +1,4 @@
-import { BAG_FEES, bagFeeFor } from './bagFees'
+import { BAG_FEES, bagFeeFor, genericFeeFor } from './bagFees'
 import type { BagFee } from './bagFees'
 
 const testFees = new Map<string, BagFee>([
@@ -27,5 +27,45 @@ describe('bagFeeFor', () => {
       expect(fee.source).toMatch(/^https:\/\//)
       expect(fee.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     })
+  })
+})
+
+const feeOf = (byScope: BagFee['byScope']): BagFee => ({ byScope, source: 'https://fees.test', checkedAt: '2026-11-26' })
+
+describe('genericFeeFor', () => {
+  it('is the median of the known fees for the scope', () => {
+    const fees = new Map([
+      ['AA', feeOf({ intercontinental: 70 })],
+      ['DL', feeOf({ intercontinental: 60 })],
+      ['UA', feeOf({ intercontinental: 100 })],
+    ])
+    expect(genericFeeFor('intercontinental', fees)).toBe(70)
+  })
+
+  it('averages the two middle fees over an even count', () => {
+    const fees = new Map([
+      ['AA', feeOf({ intercontinental: 70 })],
+      ['DL', feeOf({ intercontinental: 60 })],
+    ])
+    expect(genericFeeFor('intercontinental', fees)).toBe(65)
+  })
+
+  it('ignores fees of other scopes', () => {
+    const fees = new Map([
+      ['AA', feeOf({ intercontinental: 70 })],
+      ['JA', feeOf({ domestic: 8.16 })],
+    ])
+    expect(genericFeeFor('domestic', fees)).toBe(8.16)
+  })
+
+  it('is null when no airline has a fee for the scope', () => {
+    expect(genericFeeFor('regional', new Map())).toBeNull()
+    expect(genericFeeFor('regional', new Map([['AA', feeOf({ intercontinental: 70 })]]))).toBeNull()
+  })
+
+  it('derives from the real table', () => {
+    expect(genericFeeFor('intercontinental')).toBe(65)
+    expect(genericFeeFor('domestic')).toBe(8.16)
+    expect(genericFeeFor('regional')).toBeNull()
   })
 })

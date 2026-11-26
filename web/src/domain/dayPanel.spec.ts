@@ -61,6 +61,20 @@ describe('dayPanel', () => {
     })
   })
 
+  it('labels a generic estimate with the filter off', () => {
+    expect(baggageBadge({ kind: 'generic', usd: 65 }, 'unknown', false, 'US$ 65')).toEqual({
+      tone: 'neutral',
+      label: 'Valija ~US$ 65 · est. genérica',
+    })
+  })
+
+  it('labels a generic estimate with the filter on', () => {
+    expect(baggageBadge({ kind: 'generic', usd: 65 }, 'unknown', true, 'US$ 65')).toEqual({
+      tone: 'positive',
+      label: 'Incluye valija (~+US$ 65) · est. genérica',
+    })
+  })
+
   it('falls back to the status when a fee has no label', () => {
     expect(baggageBadge({ kind: 'fee', usd: 70 }, 'notIncluded', true, null)).toEqual({
       tone: 'negative',
