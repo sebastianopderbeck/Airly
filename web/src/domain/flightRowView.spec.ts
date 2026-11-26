@@ -19,6 +19,9 @@ const FEES: ReadonlyMap<string, BagFee> = new Map([
   ['IB', { byScope: { intercontinental: 70 }, source: 'test', checkedAt: '2026-11-26' }],
 ])
 
+const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
+const UNKNOWN_BAG = { kind: 'unknown', title: 'Valija: sin dato', detail: 'No tenemos datos de esta aerolínea' }
+
 const options = (withBag: boolean, currency: 'USD' | 'ARS' = 'USD') => ({
   currency,
   rates: currency === 'ARS' ? RATES : null,
@@ -30,7 +33,7 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('IB'), options(false), POLICIES, FEES)).toEqual({
       id: 'F-IB',
       price: 'US$ 520',
-      badge: { tone: 'neutral', label: 'Valija +US$ 70 · est.' },
+      bag: { kind: 'fee', title: 'Valija +US$ 70', detail: FEE_DETAIL },
     })
   })
 
@@ -38,14 +41,14 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('IB'), options(true), POLICIES, FEES)).toEqual({
       id: 'F-IB',
       price: 'US$ 590',
-      badge: { tone: 'positive', label: 'Incluye valija (+US$ 70) · est.' },
+      bag: { kind: 'fee', title: 'Incluye valija +US$ 70', detail: FEE_DETAIL },
     })
   })
 
   it('formats price and fee in pesos', () => {
     const view = flightRowView(withAirline('IB'), options(true, 'ARS'), POLICIES, FEES)
     expect(view.price).toBe('$ 914.500')
-    expect(view.badge.label).toBe('Incluye valija (+$ 108.500) · est.')
+    expect(view.bag.title).toBe('Incluye valija +$ 108.500')
   })
 
   it('uses the real tables by default', () => {
@@ -56,26 +59,26 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('ZZ'), options(true))).toEqual({
       id: 'F-ZZ',
       price: 'US$ 580',
-      badge: { tone: 'positive', label: 'Incluye valija (~+US$ 60) · est. genérica' },
+      bag: { kind: 'generic', title: 'Incluye valija ~+US$ 60', detail: 'Estimado genérico para vuelos intercontinentales' },
     })
-    expect(flightRowView(withAirline('ZZ'), options(false)).badge.label).toBe('Valija ~US$ 60 · est. genérica')
+    expect(flightRowView(withAirline('ZZ'), options(false)).bag.title).toBe('Valija ~+US$ 60')
   })
 
   it('keeps the fare without bag when the cost is unknown', () => {
     expect(flightRowView(withAirline('ZZ'), options(true), POLICIES, new Map())).toEqual({
       id: 'F-ZZ',
       price: 'US$ 520',
-      badge: { tone: 'neutral', label: 'Valija: sin dato · est.' },
+      bag: UNKNOWN_BAG,
     })
   })
 })
 
 describe('unpricedRowView', () => {
-  it('shows the fare without bag and the unknown badge', () => {
+  it('shows the fare without bag and the unknown bag icon', () => {
     expect(unpricedRowView(withAirline('IB'), options(true, 'ARS'))).toEqual({
       id: 'F-IB',
       price: '$ 806.000',
-      badge: { tone: 'neutral', label: 'Valija: sin dato · est.' },
+      bag: UNKNOWN_BAG,
     })
   })
 })

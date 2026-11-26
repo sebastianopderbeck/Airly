@@ -3,19 +3,23 @@ import { bagCost } from './bagCost'
 import { BAG_FEES } from './bagFees'
 import type { BagFee } from './bagFees'
 import { estimateBaggage } from './baggageEstimate'
+import { bagIndicator } from './bagIndicator'
+import type { BagIndicatorView } from './bagIndicator'
 import { BAGGAGE_POLICIES } from './baggagePolicy'
 import type { BaggagePolicy } from './baggagePolicy'
 import { convertUsd, formatPrice, priceIn } from './currency'
-import { baggageBadge } from './dayPanel'
-import type { BaggageBadge } from './dayPanel'
 import { displayPrice } from './flightPrice'
 import type { PriceOptions } from './flightPrice'
+import { routeScope } from './routeScope'
+import type { RouteScope } from './routeScope'
 
 export interface FlightRowView {
   id: string
   price: string
-  badge: BaggageBadge
+  bag: BagIndicatorView
 }
+
+const flightScope = (flight: Flight): RouteScope => routeScope(flight.departure.country, flight.arrival.country)
 
 export const flightRowView = (
   flight: Flight,
@@ -33,12 +37,12 @@ export const flightRowView = (
   return {
     id: flight.id,
     price: formatPrice(amount, currency),
-    badge: baggageBadge(cost, estimateBaggage(flight, policies), withBag, feeLabel),
+    bag: bagIndicator(cost, estimateBaggage(flight, policies), withBag, feeLabel, flightScope(flight)),
   }
 }
 
 export const unpricedRowView = (flight: Flight, { currency, rates, withBag }: PriceOptions): FlightRowView => ({
   id: flight.id,
   price: formatPrice(priceIn(flight, currency, rates), currency),
-  badge: baggageBadge({ kind: 'unknown' }, 'unknown', withBag, null),
+  bag: bagIndicator({ kind: 'unknown' }, 'unknown', withBag, null, flightScope(flight)),
 })

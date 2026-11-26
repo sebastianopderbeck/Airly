@@ -236,7 +236,12 @@ describe('MonthView', () => {
     expect(
       await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
+    expect(screen.queryByText('Incluye valija (+US$ 70) · est.')).not.toBeInTheDocument()
+    const bagIcon = screen.getByRole('img', {
+      name: 'Incluye valija +US$ 70. Tarifa publicada por la aerolínea · est.',
+    })
+    act(() => bagIcon.focus())
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Incluye valija +US$ 70Tarifa publicada por la aerolínea · est.')
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 

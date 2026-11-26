@@ -7,6 +7,7 @@ import { dayPanelKind, hiddenFlightCount, optionsSubtitle, visibleFlights } from
 import { flightRowView, unpricedRowView } from '../../domain/flightRowView'
 import { formatDayTitle } from '../../domain/flightText'
 import type { DaySummary } from '../../domain/monthPrices'
+import BagLegend from './BagLegend'
 import styles from './DayPanel.module.css'
 import FlightRow from './FlightRow'
 
@@ -52,8 +53,8 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
       <section>
         <h5 className={styles['unpriced-title']}>Sin dato de valija</h5>
         <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
-          {unpricedRows.map(({ flight, price, badge }) => (
-            <FlightRow key={flight.id} flight={flight} price={price} badge={badge} />
+          {unpricedRows.map(({ flight, price, bag }) => (
+            <FlightRow key={flight.id} flight={flight} price={price} bag={bag} />
           ))}
         </motion.ul>
       </section>
@@ -69,6 +70,7 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
           description="Probá con otro día o sacá un filtro."
         />
         {unpricedSection}
+        {unpricedSection === null ? null : <BagLegend />}
       </>
     )
   }
@@ -93,8 +95,8 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
       <h4 className={styles['title']}>{title}</h4>
       <p className={styles['subtitle']}>{optionsSubtitle(summary.flights.length)}</p>
       <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
-        {rows.map(({ flight, price, badge }) => (
-          <FlightRow key={flight.id} flight={flight} price={price} badge={badge} />
+        {rows.map(({ flight, price, bag }) => (
+          <FlightRow key={flight.id} flight={flight} price={price} bag={bag} />
         ))}
       </motion.ul>
       {hiddenCount > 0 ? (
@@ -103,6 +105,7 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
         </Button>
       ) : null}
       {unpricedSection}
+      <BagLegend />
     </>
   )
 }

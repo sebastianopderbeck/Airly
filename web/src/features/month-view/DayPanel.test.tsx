@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Flight } from '../../api/types'
 import type { BagCost } from '../../domain/bagCost'
 import type { BaggageStatus } from '../../domain/baggagePolicy'
-import { baggageBadge } from '../../domain/dayPanel'
+import { bagIndicator } from '../../domain/bagIndicator'
 import type { DaySummary } from '../../domain/monthPrices'
 import { makeFlight } from '../../test/fixtures'
 import DayPanel from './DayPanel'
@@ -26,6 +26,10 @@ const flightsOf = (count: number): Flight[] =>
 const REGIONAL_ARRIVAL = { airport: 'GRU', country: 'BR', at: '2027-03-06T09:00:00' }
 
 const RATES = { tarjeta: 1550, oficial: 1190 }
+
+const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
+
+const OLD_LABELS = /^(Valija|Incluye valija|Sin valija).*· est\.( genérica)?$/
 
 const renderPanel = (overrides: Partial<DayPanelProps> = {}) =>
   render(<DayPanel summary={summaryOf(flightsOf(3))} withBag={false} currency="USD" rates={null} {...overrides} />)
@@ -56,15 +60,28 @@ describe('DayPanel', () => {
     expect(screen.getByText('US$ 520')).toBeInTheDocument()
   })
 
-  it('badges baggage by cost and status', () => {
-    const badge = (cost: BagCost, status: BaggageStatus, withBag = false, feeLabel: string | null = null) =>
-      baggageBadge(cost, status, withBag, feeLabel)
-    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'included' }, 'included')} />)
-    expect(screen.getByText('Valija incluida · est.')).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'unknown' }, 'notIncluded')} />)
-    expect(screen.getByText('Sin valija · est.')).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'unknown' }, 'unknown')} />)
-    expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
+  it('shows the bag as an icon named by cost and status', () => {
+    const bag = (cost: BagCost, status: BaggageStatus) => bagIndicator(cost, status, false, null, 'intercontinental')
+    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'included' }, 'included')} />)
+    expect(screen.getByRole('img', { name: 'Valija incluida. Según la tarifa de la aerolínea · est.' })).toBeInTheDocument()
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'unknown' }, 'notIncluded')} />)
+    expect(screen.getByRole('img', { name: 'Sin valija incluida. Costo de la valija sin dato · est.' })).toBeInTheDocument()
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'unknown' }, 'unknown')} />)
+    expect(screen.getByRole('img', { name: 'Valija: sin dato. No tenemos datos de esta aerolínea' })).toBeInTheDocument()
+  })
+
+  it('puts the bag icon beside the airline name', () => {
+    renderPanel({ summary: summaryOf([makeFlight()]) })
+    const airlineName = screen.getByText('LATAM')
+    expect(airlineName.closest('div')).toContainElement(screen.getByRole('img', { name: /^Valija/ }))
+  })
+
+  it('drops the old text labels', () => {
+    const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
+    const generic = makeFlight({ id: 'gg', legs: [airline('ZZ', 'Otra')] })
+    renderPanel({ summary: summaryOf([american, generic]), withBag: true })
+    expect(screen.queryByText(OLD_LABELS)).not.toBeInTheDocument()
+    expect(screen.queryByText('Incluye valija (+US$ 70) · est.')).not.toBeInTheDocument()
   })
 
   it('shows the fee with the filter off and the total with it on', () => {
@@ -72,19 +89,45 @@ describe('DayPanel', () => {
     const { unmount } = render(
       <DayPanel summary={summaryOf([american])} withBag={false} currency="USD" rates={null} />,
     )
-    expect(screen.getByText('Valija +US$ 70 · est.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: `Valija +US$ 70. ${FEE_DETAIL}` })).toBeInTheDocument()
     expect(screen.getByText('US$ 520')).toBeInTheDocument()
     unmount()
     render(<DayPanel summary={summaryOf([american])} withBag currency="USD" rates={null} />)
-    expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: `Incluye valija +US$ 70. ${FEE_DETAIL}` })).toBeInTheDocument()
     expect(screen.getByText('US$ 590')).toBeInTheDocument()
   })
 
   it('shows the bag fee in pesos', () => {
     const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
     renderPanel({ summary: summaryOf([american]), withBag: true, currency: 'ARS', rates: RATES })
-    expect(screen.getByText('Incluye valija (+$ 108.500) · est.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: `Incluye valija +$ 108.500. ${FEE_DETAIL}` })).toBeInTheDocument()
     expect(screen.getByText('$ 914.500')).toBeInTheDocument()
+  })
+
+  it('shows the bag tooltip when the icon gets focus', async () => {
+    const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
+    renderPanel({ summary: summaryOf([american]), withBag: true })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    const icon = screen.getByRole('img', { name: `Incluye valija +US$ 70. ${FEE_DETAIL}` })
+    act(() => icon.focus())
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent(`Incluye valija +US$ 70${FEE_DETAIL}`)
+    expect(icon).toHaveAttribute('aria-describedby', tooltip.id)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('explains the icons in a legend at the foot of the panel', () => {
+    renderPanel()
+    const legend = screen.getByText('estimado genérico').parentElement
+    expect(legend).toHaveAttribute('aria-hidden', 'true')
+    expect(legend).toHaveTextContent('incluidase sumaestimado genéricono incluidasin dato')
+    expect(legend?.querySelectorAll('svg')).toHaveLength(5)
+  })
+
+  it('leaves the legend out when no flight is listed', () => {
+    renderPanel({ summary: summaryOf([], 'none') })
+    expect(screen.queryByText('estimado genérico')).not.toBeInTheDocument()
   })
 
   it('lists flights without bag data under their own heading when the filter is on', () => {
@@ -95,7 +138,10 @@ describe('DayPanel', () => {
     expect(screen.getByRole('heading', { name: 'Sin dato de valija' })).toBeInTheDocument()
     const [row] = screen.getAllByRole('listitem')
     expect(within(row as HTMLElement).getByText('US$ 400')).toBeInTheDocument()
-    expect(within(row as HTMLElement).getByText('Valija: sin dato · est.')).toBeInTheDocument()
+    expect(
+      within(row as HTMLElement).getByRole('img', { name: 'Valija: sin dato. No tenemos datos de esta aerolínea' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('estimado genérico')).toBeInTheDocument()
     expect(within(row as HTMLElement).getByRole('link', { name: 'Ver ofertas ↗' })).toBeInTheDocument()
   })
 
@@ -118,8 +164,12 @@ describe('DayPanel', () => {
     const flybondi = makeFlight({ id: 'fo', arrival: REGIONAL_ARRIVAL, legs: [airline('FO', 'Flybondi')] })
     const generic = makeFlight({ id: 'gg', legs: [airline('ZZ', 'Otra')] })
     renderPanel({ summary: summaryOf([flybondi, generic]) })
-    expect(screen.getByText('Valija ~US$ 38 · est. genérica')).toBeInTheDocument()
-    expect(screen.getByText('Valija ~US$ 60 · est. genérica')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Valija ~+US$ 38. Estimado genérico para vuelos regionales' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Valija ~+US$ 60. Estimado genérico para vuelos intercontinentales' }),
+    ).toBeInTheDocument()
   })
 
   it('flags self transfer', () => {

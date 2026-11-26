@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const MIN_RATIO = 4.5
+const GRAPHIC_MIN_RATIO = 3
 const TRANSPARENT = { r: 0, g: 0, b: 0, a: 0 }
 const tokensPath = join(dirname(fileURLToPath(import.meta.url)), '../src/design-system/tokens.css')
 const css = readFileSync(tokensPath, 'utf8')
@@ -113,7 +114,20 @@ const compositedPairs = [
   { where: 'day number on low cells', foreground: token('text-muted'), background: token('price-low-bg') },
   { where: 'day number on mid cells', foreground: token('text-muted'), background: token('price-mid-bg') },
   { where: 'day number on high cells', foreground: token('text-muted'), background: token('price-high-bg') },
+  { where: 'Tooltip text', foreground: token('surface'), background: token('text') },
 ]
+
+const graphicPairs = [
+  ['price-low', 'included bag icon'],
+  ['price-mid', 'bag fee and generic bag icons'],
+  ['price-high', 'bag not included icon'],
+  ['text-muted', 'unknown bag icon'],
+].map(([foreground, where]) => ({
+  where,
+  foreground: token(foreground),
+  background: token('surface'),
+  min: GRAPHIC_MIN_RATIO,
+}))
 
 const rows = []
 for (const theme of ['light', 'dark']) {
@@ -123,16 +137,16 @@ for (const theme of ['light', 'dark']) {
     const color = parseColor(value, tokens)
     return color.a < 1 ? composite(color, surface) : color
   }
-  for (const { where, foreground, background } of [...tokenPairs, ...compositedPairs]) {
+  for (const { where, foreground, background, min = MIN_RATIO } of [...tokenPairs, ...compositedPairs, ...graphicPairs]) {
     const value = ratio(resolve(foreground), resolve(background))
-    rows.push({ theme, where, foreground, background, ratio: value.toFixed(2), ok: value >= MIN_RATIO ? 'OK' : 'FAIL' })
+    rows.push({ theme, where, foreground, background, min, ratio: value.toFixed(2), ok: value >= min ? 'OK' : 'FAIL' })
   }
 }
 
 console.table(rows)
 
 if (rows.some((row) => row.ok === 'FAIL')) {
-  console.error(`Some pairs are below ${MIN_RATIO}:1`)
+  console.error(`Some pairs are below their minimum (${MIN_RATIO}:1 text, ${GRAPHIC_MIN_RATIO}:1 graphics)`)
   process.exit(1)
 }
-console.log(`All pairs meet ${MIN_RATIO}:1`)
+console.log(`All pairs meet their minimum (${MIN_RATIO}:1 text, ${GRAPHIC_MIN_RATIO}:1 graphics)`)

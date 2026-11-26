@@ -1,0 +1,42 @@
+.icon {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.case {
+  stroke-linecap: butt;
+}
+
+.mark {
+  stroke-width: 2;
+}
+
+.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.dashed .case {
+  stroke-dasharray: 2.2 1.8;
+}
+
+.positive {
+  color: var(--color-price-low);
+}
+
+.warning {
+  color: var(--color-price-mid);
+}
+
+.negative {
+  color: var(--color-price-high);
+}
+
+.neutral {
+  color: var(--color-text-muted);
+}

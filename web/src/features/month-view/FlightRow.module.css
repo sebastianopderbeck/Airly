@@ -12,6 +12,9 @@
 }
 
 .airline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   font-weight: 700;
 }
 
