@@ -242,6 +242,7 @@ describe('MonthView', () => {
     })
     act(() => bagIcon.focus())
     expect(screen.getByRole('tooltip')).toHaveTextContent('Incluye valija +US$ 70Tarifa publicada por la aerolínea · est.')
+    expect(bagIcon).not.toHaveAttribute('aria-describedby')
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 

@@ -53,7 +53,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 ## R4. Panel del día
 
 - **R4.1** CUANDO el usuario elige un día, EL SISTEMA DEBE mostrar a la derecha los vuelos de ese día que cumplen los filtros, del más barato al más caro.
-- **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), etiqueta de valija estimada (R5.5) y precio.
+- **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), ícono de valija estimada (R5.5) y precio.
 - **R4.3** Cada vuelo DEBE tener un botón **Ver ofertas ↗** que abre, en una pestaña nueva, la página de ese vuelo en Google Flights con la lista de proveedores que lo venden.
 - **R4.4** CUANDO el día elegido no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrar un estado vacío que lo explique y sugiera cambiar día o filtros.
 - **R4.5** Al cargar un mes, EL SISTEMA DEBE dejar elegido el día más barato.
@@ -62,7 +62,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 - **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$). Las tarifas salen de páginas oficiales de cada aerolínea, con URL y fecha.
 - **R5.2** Salvo que la tabla diga que la tarifa más barata incluye valija, EL SISTEMA DEBE asumir que no la incluye, porque es lo habitual en 2026, y sumar lo que cobra la aerolínea por la primera valija.
-- **R5.3** CUANDO no se conoce lo que cobra la aerolínea, EL SISTEMA DEBE usar un **estimado genérico** para ese tipo de vuelo: la mediana de las tarifas conocidas de ese tipo de vuelo, marcada como "est. genérica". Esos vuelos cuentan para el precio del día. Solo CUANDO no hay ninguna tarifa conocida para ese tipo de vuelo, EL SISTEMA DEBE mostrar el vuelo como "Valija: sin dato · est."; con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija. *(Cambio 2026-11-26: el usuario eligió combinar tarifas investigadas con un estimado genérico.)*
+- **R5.3** CUANDO no se conoce lo que cobra la aerolínea, EL SISTEMA DEBE usar un **estimado genérico** para ese tipo de vuelo: la mediana de las tarifas conocidas de ese tipo de vuelo, marcada como estimado genérico (R5.5). Esos vuelos cuentan para el precio del día. Solo CUANDO no hay ninguna tarifa conocida para ese tipo de vuelo, EL SISTEMA DEBE mostrar el vuelo como "Valija: sin dato" (R5.5); con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija. *(Cambio 2026-11-26: el usuario eligió combinar tarifas investigadas con un estimado genérico.)*
 - **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar la aerolínea del primer tramo para estimar la valija.
 - **R5.5** EL SISTEMA DEBE mostrar la valija de cada vuelo con un **ícono de valija** junto al nombre de la aerolínea, sin texto. El color y la marca del ícono indican el caso:
 

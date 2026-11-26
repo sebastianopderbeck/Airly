@@ -17,7 +17,7 @@ const BagIndicator = ({ bag }: BagIndicatorProps): React.JSX.Element => {
   )
 
   return (
-    <Tooltip content={content}>
+    <Tooltip content={content} describesTrigger={false}>
       <span tabIndex={0} role="img" aria-label={bagIndicatorLabel(bag)} className={styles['indicator']}>
         <BagIcon kind={bag.kind} />
       </span>

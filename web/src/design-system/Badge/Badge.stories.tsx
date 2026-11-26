@@ -9,10 +9,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Positive: Story = { args: { tone: 'positive', children: 'Valija incluida · est.' } }
+export const Positive: Story = { args: { tone: 'positive', children: 'Etiqueta positiva' } }
 
-export const Negative: Story = { args: { tone: 'negative', children: 'Sin valija · est.' } }
+export const Negative: Story = { args: { tone: 'negative', children: 'Etiqueta negativa' } }
 
 export const Warning: Story = { args: { tone: 'warning', children: 'Autotransferencia' } }
 
-export const Neutral: Story = { args: { tone: 'neutral', children: 'Valija: sin dato · est.' } }
+export const Neutral: Story = { args: { tone: 'neutral', children: 'Etiqueta neutra' } }

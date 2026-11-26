@@ -30,6 +30,20 @@ describe('Tooltip', () => {
     expect(tooltip.id).not.toBe('')
   })
 
+  it('leaves the trigger undescribed when its name already says the same', async () => {
+    render(
+      <Tooltip content="Valija incluida" describesTrigger={false}>
+        <span tabIndex={0} role="img" aria-label="Valija incluida">
+          🧳
+        </span>
+      </Tooltip>,
+    )
+    const icon = screen.getByRole('img', { name: 'Valija incluida' })
+    expect(icon).not.toHaveAttribute('aria-describedby')
+    await userEvent.tab()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Valija incluida')
+  })
+
   it('keeps a description the trigger already had', () => {
     render(
       <Tooltip content="Valija incluida">

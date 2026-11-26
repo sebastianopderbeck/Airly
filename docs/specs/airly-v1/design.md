@@ -216,9 +216,10 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `stopsFilter.ts` | `StopsFilter = 'direct' \| 'upToOne'`, valor por defecto y predicado por vuelo |
 | `baggagePolicy.ts` | Tabla `Map<AirlineCode, Record<RouteScope, BaggageStatus>>` con fuente y fecha de verificación por fila; `RouteScope = 'domestic' \| 'regional' \| 'intercontinental'` |
 | `routeScope.ts` | Tipo de vuelo a partir de países y continentes de origen y destino |
-| `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la tabla de políticas; se usa para la etiqueta "Sin valija · est." |
+| `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la tabla de políticas; cuando no se conoce el costo, decide entre el ícono "no incluida" y "sin dato" (R5.5) |
 | `bagFees.ts` | Tabla `Map<AirlineCode, { byScope: Partial<Record<RouteScope, number>>; source; checkedAt }>` con lo que cobra cada aerolínea por la primera valija, en US$ (R5.1); `genericFeeFor(scope)` = mediana de las tarifas conocidas de ese tipo de vuelo, o `null` si no hay ninguna (R5.3) |
 | `bagCost.ts` | Costo de la valija de un vuelo: `{ kind: 'included' }`, `{ kind: 'fee', usd }`, `{ kind: 'generic', usd }` (mediana de las tarifas conocidas del tipo de vuelo, R5.3) o `{ kind: 'unknown' }`, con la aerolínea del primer tramo y el tipo de vuelo del itinerario (R5.2, R5.4) |
+| `bagIndicator.ts` | Cómo se muestra la valija de cada vuelo (R5.5): caso (`included`, `fee`, `generic`, `notIncluded`, `unknown`), las dos líneas del tooltip, que también forman el nombre accesible, color y marca del ícono, y la leyenda del panel |
 | `flightPrice.ts` | Precio a mostrar de un vuelo: tarifa + valija si el filtro está prendido, convertido a la moneda elegida; `null` si con el filtro prendido no se conoce el costo de la valija (R3.3, R5.3, R5.6) |
 | `flightFilters.ts` | Filtros `{ stops, withBag }`; `matchesFilters` aplica solo las escalas (la valija ya no filtra, cambia el precio) |
 | `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`). Recibe `toPrice: (flight) => number \| null`; los vuelos con precio `null` quedan en `unpricedFlights` y no cuentan para el mínimo |
@@ -238,6 +239,7 @@ La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frec
 - `MonthNavigator`: flechas y nombre del mes.
 - `PriceStage`: contenedor donde viven los días. Cada `DayPrice` es un único elemento con `layout` de Motion, que en un modo se ubica como celda de grilla y en el otro como barra. Así la transformación de R8.3 sale gratis y no se duplica el árbol.
 - `DayPanel` y `FlightRow`: el detalle del día y cada vuelo con `Ver ofertas ↗` (`target="_blank"`, `rel="noopener noreferrer"`).
+- `BagIndicator`, `BagIcon` y `BagLegend`: el ícono de valija junto a la aerolínea, con su tooltip, y la leyenda al pie del panel (R5.5).
 - `FreshnessNote`: "Precios de hace 2 h · Actualizar" (R2.8).
 - Hooks: `useMonthFlights` (query), `useSearchState` (URL), `useFx` y `useTheme`.
 
@@ -284,10 +286,10 @@ Otros tokens:
 
 ### Componentes base (`design-system/`), cada uno con stories en los dos temas
 - **Controles:** `Button` (primary, secondary, ghost, icon), `SegmentedControl` (con indicador que se desliza; lo usan Calendario/Gráfico y US$/$), `ToggleChip`, `ThemeToggle`, `CurrencyToggle`.
-- **Información:** `Badge` (valija incluida, no incluida, sin dato), `Price`, `EmptyState`, `Tooltip`.
+- **Información:** `Badge` (Autotransferencia), `Price`, `EmptyState`.
 - **Contenedores y campos:** `Card`, `Field`, `PlaceCombobox`.
 - **Carga:** `Skeleton`, `PlaneLoader` (avión sobre ruta punteada).
-- **Ayuda contextual:** `Tooltip` (se muestra al pasar el mouse o enfocar; `aria-describedby`; Escape lo cierra). Lo usa `BagIndicator` (feature): ícono SVG de valija con cinco variantes de color y marca (R5.5). *(Agregado 2026-11-26.)*
+- **Ayuda contextual:** `Tooltip` (se muestra al pasar el mouse o enfocar; Escape lo cierra). Por defecto describe al disparador con `aria-describedby`. Con `describesTrigger={false}` no lo hace, para cuando el nombre accesible del disparador ya dice lo mismo que el tooltip. Lo usa `BagIndicator` (feature): ícono SVG de valija con cinco variantes de color y marca (R5.5). Como su `aria-label` ya repite las dos líneas, no agrega la descripción y el lector de pantalla no lee el texto dos veces. *(Agregado 2026-11-26.)*
 
 ### Animaciones (R8)
 

@@ -48,6 +48,11 @@ describe('BagIndicator', () => {
     ).toHaveAttribute('tabindex', '0')
   })
 
+  it('does not repeat its name as a description', () => {
+    render(<BagIndicator bag={FEE} />)
+    expect(screen.getByRole('img')).not.toHaveAttribute('aria-describedby')
+  })
+
   it('renders an 18 px icon without visible text', () => {
     render(<BagIndicator bag={FEE} />)
     const icon = screen.getByRole('img')
@@ -62,7 +67,7 @@ describe('BagIndicator', () => {
     const tooltip = screen.getByRole('tooltip')
     expect(tooltip).toHaveTextContent('Incluye valija +US$ 70Tarifa publicada por la aerolínea · est.')
     expect(tooltip.querySelector('strong')).toHaveTextContent('Incluye valija +US$ 70')
-    expect(screen.getByRole('img')).toHaveAttribute('aria-describedby', tooltip.id)
+    expect(screen.getByRole('img')).not.toHaveAttribute('aria-describedby')
   })
 
   it('colors the icon by case', () => {

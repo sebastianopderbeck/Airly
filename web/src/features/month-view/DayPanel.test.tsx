@@ -112,7 +112,7 @@ describe('DayPanel', () => {
     act(() => icon.focus())
     const tooltip = screen.getByRole('tooltip')
     expect(tooltip).toHaveTextContent(`Incluye valija +US$ 70${FEE_DETAIL}`)
-    expect(icon).toHaveAttribute('aria-describedby', tooltip.id)
+    expect(icon).not.toHaveAttribute('aria-describedby')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
