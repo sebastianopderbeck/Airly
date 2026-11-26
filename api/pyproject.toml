@@ -11,7 +11,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "httpx2>=2.16.2",
+    "pytest",
+    "ruff",
+]
 
 [tool.pytest.ini_options]
 addopts = "-m 'not live'"
