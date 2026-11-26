@@ -8,7 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -30,6 +33,9 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "storybook": "^10.6.9",
+    "@storybook/react-vite": "^10.6.9",
+    "@storybook/addon-docs": "^10.6.9"
   }
 }
