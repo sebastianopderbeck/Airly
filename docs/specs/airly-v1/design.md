@@ -254,20 +254,22 @@ Variables CSS con dos niveles:
 - **Primitivos:** escalas `blue`, `navy`, `amber`, `green`, `red`, `neutral`.
 - **Semánticos:** cambian según `[data-theme="light" | "dark"]` en `<html>`. Los componentes solo usan los semánticos.
 
-| Token semántico | Cielo (claro) | Pista nocturna (oscuro) |
+| Token semántico | Índigo claro | Índigo oscuro |
 |---|---|---|
-| `--color-bg` | `#F3F7FF` | `#0A0F1C` |
-| `--color-surface` | `#FFFFFF` | `#111A2C` |
-| `--color-text` | `#0E1B33` | `#E8EDF7` |
-| `--color-text-muted` | `#6B7A99` | `#8592AD` |
-| `--color-border` | `#E1E8F5` | `#1F2A41` |
-| `--color-primary` | `#1463FF` | `#FFB020` |
-| `--color-on-primary` | `#FFFFFF` | `#1A1200` |
+| `--color-bg` | `#F5F4FF` | `#0E0C1D` |
+| `--color-surface` | `#FFFFFF` | `#17142D` |
+| `--color-text` | `#17143A` | `#ECEAFB` |
+| `--color-text-muted` | `#5A5880` | `#9C98C2` |
+| `--color-border` | `#E4E1F7` | `#2A2650` |
+| `--color-primary` | `#5B4CF5` | `#A99BFF` |
+| `--color-on-primary` | `#FFFFFF` | `#120F2B` |
 | `--color-price-low` / `-bg` / `-bar` | `#067A4B` / `#E3F8EE` / `#12B76A` | `#3DDC97` / `rgba(61,220,151,.12)` / `#3DDC97` |
 | `--color-price-mid` / `-bg` / `-bar` | `#9A5B00` / `#FFF4DD` / `#F5A524` | `#FFC555` / `rgba(255,176,32,.10)` / `#FFB020` |
 | `--color-price-high` / `-bg` / `-bar` | `#C2281D` / `#FFE9E7` / `#F04438` | `#FF7A7A` / `rgba(255,92,92,.10)` / `#FF6B6B` |
-| `--shadow-card` | `0 4px 14px rgba(20,99,255,.08)` | `none` |
-| `--ring-selected` | `0 0 0 2px rgba(20,99,255,.35)` | `0 0 14px rgba(255,176,32,.5), 0 0 0 1px #FFB020` |
+| `--shadow-card` | `0 4px 14px rgba(91,76,245,.10)` | `none` |
+| `--ring-selected` | `0 0 0 2px rgba(91,76,245,.35)` | `0 0 14px rgba(169,155,255,.45), 0 0 0 1px #A99BFF` |
+
+> **Cambio 2026-11-26 (paleta Índigo):** el usuario eligió la opción A del mockup de paletas, que reemplaza a Cielo / Pista nocturna. Los colores de precio no cambian. Si el chequeo de contraste lo exige, los valores se ajustan lo mínimo posible.
 
 Estos valores salen de la demo. Al implementarlos se verifica contraste AA y se ajustan si hace falta.
 

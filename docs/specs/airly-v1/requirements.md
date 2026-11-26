@@ -70,7 +70,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 ## R7. Tema
 
-- **R7.1** EL SISTEMA DEBE tener un modo claro (Cielo) y un modo oscuro (Pista nocturna), y un botón para cambiar entre ellos.
+- **R7.1** EL SISTEMA DEBE tener un modo claro y un modo oscuro con la paleta Índigo (cambio 2026-11-26; antes Cielo / Pista nocturna), y un botón para cambiar entre ellos.
 - **R7.2** La primera vez, EL SISTEMA DEBE usar el tema del sistema operativo. Después, DEBE recordar el último tema elegido.
 
 ## R8. Animaciones

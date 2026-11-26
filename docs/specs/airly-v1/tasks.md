@@ -1038,3 +1038,15 @@ Más tests:
 - [ ] **Step 1:** agregar al spec las aserciones de las filas nuevas → FAIL.
 - [ ] **Step 2:** cargar los datos → PASS. Todos los checks en verde.
 - [ ] **Step 3: Commit.** Mensaje: `feat(web): load browser-researched bag fees`.
+
+### Task 24: Paleta Índigo (R7.1, design §7)
+
+**Files:**
+- Modify: `web/src/design-system/tokens.css`, `web/scripts/contrast.mjs` (solo si un par nuevo lo requiere), `web/.storybook/preview.tsx` (solo si menciona los nombres viejos), `README.md` (si nombra la paleta)
+
+**Valores:** la tabla de tokens de design §7 ("Índigo claro / Índigo oscuro"). Los colores de precio no cambian.
+
+- [ ] **Step 1:** reemplazar los valores semánticos de `[data-theme='light']` y `[data-theme='dark']` en `tokens.css` por los de la tabla. Si los primitivos (escalas `blue`, `navy`, `amber`) quedan sin uso, reemplazarlos por escalas `indigo` y `lavender`. No dejar colores huérfanos.
+- [ ] **Step 2:** `npm --prefix web run contrast`. Si algún par queda por debajo de 4.5, ajustar ese token lo mínimo posible, manteniendo el tono, y anotar el cambio.
+- [ ] **Step 3:** `npm test` (raíz), `npm run lint`, `npm --prefix web run build` y `npm --prefix web run build-storybook` → todo en verde.
+- [ ] **Step 4: Commit.** Mensaje: `feat(web): switch to the Índigo palette`.
