@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchPlaces } from '../../api/client'
 import type { Place } from '../../api/types'
-import useDebouncedValue from '../../app/useDebouncedValue'
+import useDebouncedValue from '../../hooks/useDebouncedValue'
 
 interface UsePlaceSearchResult {
   places: Place[]

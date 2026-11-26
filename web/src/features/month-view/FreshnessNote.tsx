@@ -1,5 +1,5 @@
 import type { ApiErrorCode } from '../../api/types'
-import useNow from '../../app/useNow'
+import useNow from '../../hooks/useNow'
 import { Button } from '../../design-system'
 import { formatFreshness, freshnessNotice } from '../../domain/freshness'
 import styles from './FreshnessNote.module.css'
