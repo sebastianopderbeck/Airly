@@ -1094,3 +1094,80 @@ Más tests:
   - **`DayPanel` y `MonthView`:** sin las etiquetas de texto viejas. Encontrar el ícono por su nombre accesible y comprobar el tooltip al enfocarlo.
 - [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde. Si los colores del ícono sobre la superficie no llegan a 3:1 (contraste de elementos gráficos), ajustar y agregar ese par a `contrast.mjs` con umbral 3.
 - [ ] **Step 5: Commit.** Mensaje: `feat(web): show checked-bag status as an icon with tooltip`.
+
+### Task 26: Loader "tablero de partidas" (R8.1)
+
+**Files:**
+- Create: `web/src/design-system/DepartureBoard/` (`DepartureBoard.tsx`, `.module.css`, `.stories.tsx`, `.test.tsx`) y su hook `useSplitFlap.ts`
+- Create: `web/src/domain/splitFlap.ts` + spec (alfabeto, cantidad de giros por solapa y secuencia determinista con un generador inyectable)
+- Modify: `web/src/design-system/index.ts`, `web/src/features/month-view/PriceStage.tsx` (usa `DepartureBoard` en lugar de `PlaneLoader` y recibe `routeCodes`), `MonthView.tsx` (le pasa los códigos de origen y destino), y los tests de `PriceStage`/`MonthView` que buscaban el loader viejo
+- Delete: `web/src/design-system/PlaneLoader/` (si queda sin uso)
+
+**Interfaces:**
+- **`DepartureBoardProps { from: string; to: string; label?: string }`:**
+  - `label` por defecto: `Buscando en todos los proveedores…`;
+  - `role="status"` con el texto;
+  - las solapas son `aria-hidden`.
+- **`useSplitFlap(target: string, options?: { random?: () => number; reduced?: boolean }): string`:** devuelve los caracteres que se muestran.
+- **Solapas:**
+  - cada una gira entre 6 y 6+2·i veces cada ~90 ms antes de fijarse en su letra;
+  - el ciclo se repite cada 2,8 s mientras el componente esté montado;
+  - con movimiento reducido muestra los códigos fijos;
+  - se limpia todo timer al desmontar.
+- **Estilo:** como la opción B del mockup `.superpowers/brainstorm/38533-1795732991/content/loaders.html`:
+  - solapas con fondo `--color-text` y letra `--color-surface`, con una línea a la mitad;
+  - un avión que apunta a la derecha entre los dos códigos, en `--color-primary`;
+  - giro `rotateX` de 180 ms.
+
+- [ ] **Step 1: Tests que fallan.**
+  - `splitFlap`: la secuencia de cada solapa termina en su letra objetivo y el largo de los giros respeta la fórmula.
+  - `DepartureBoard`:
+    - `role="status"` con el texto por defecto;
+    - con timers falsos, al final se leen `BUE` y `MAD`;
+    - con movimiento reducido, los códigos aparecen de entrada;
+    - no quedan timers al desmontar.
+  - `PriceStage` con `isLoading` muestra el tablero con los códigos que recibe.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): replace plane loader with a departure board`.
+
+### Task 27: Costos en el gráfico de barras (R2.3)
+
+**Files:**
+- Create: `web/src/domain/chartScale.ts` + spec (marcas del eje y formato compacto), `web/src/domain/monthStats.ts` + spec (mínimo, promedio y máximo de los días con precio)
+- Modify: `web/src/features/month-view/PriceStage.tsx` (+ css): eje, líneas guía, resumen; `DayPrice.tsx` (+ css): cartel y tooltip en modo gráfico; los tests de `PriceStage`
+- Reusa: el `Tooltip` del Design System (Task 25)
+
+**Interfaces:**
+- **`chartScale.ts`:**
+  - `chartTicks(range: { min: number; max: number }): { value: number; percent: number }[]`. Devuelve mínimo, medio (redondeado) y máximo; `percent` sale de `barHeightPercent`. Si `min === max`, una sola marca.
+  - `compactAxisLabel(value: number, currency: CurrencyCode): string`:
+    - en USD → `664` o `1,26k`;
+    - en ARS → `950k` o `1,18M`;
+    - coma decimal y hasta 2 decimales.
+- **`monthStats.ts`:** `monthStats(summaries: DaySummary[]): { min: number; average: number; max: number } | null`. El promedio va redondeado.
+- **Textos:**
+  - `chartFlagLabel(price, currency, isCheapest)` → `★ US$ 664` o `US$ 871`;
+  - `barTooltip(date, price, currency)` → `US$ 1.261 · Domingo 13 de diciembre`;
+  - `statsSummary(stats, currency)` → `Mín US$ 664 · Promedio US$ 1.130 · Máx US$ 1.655`.
+
+  Van en el dominio, en `chartScale.ts` o en un `chartText.ts`, con su spec.
+- **Pantalla:**
+  - el eje, las líneas guía, el resumen y los carteles aparecen solo en modo gráfico y con la misma transición que las marcas del eje que ya existen;
+  - en modo calendario nada cambia;
+  - el tooltip de cada barra usa `Tooltip` y no reemplaza al `aria-label` del día, que ya incluye el precio;
+  - el eje y las líneas son `aria-hidden`;
+  - el resumen es texto visible normal.
+
+- [ ] **Step 1: Tests que fallan.**
+  - **Funciones de dominio:**
+    - `chartTicks({ min: 664, max: 1655 })` → valores `[664, 1160, 1655]` con `percent` `[15, ~57.5, 100]`;
+    - `compactAxisLabel(1261, 'USD') === '1,26k'`, `compactAxisLabel(664, 'USD') === '664'`, `compactAxisLabel(1180000, 'ARS') === '1,18M'` y `compactAxisLabel(950000, 'ARS') === '950k'`;
+    - `monthStats`, que ignora los días sin precio, y `null` si no hay ninguno.
+  - **`PriceStage` en modo gráfico:**
+    - los tres valores del eje;
+    - el cartel `★ …` en el día más barato y el del día elegido;
+    - el resumen con el texto exacto;
+    - el tooltip de una barra al enfocarla.
+  - **`PriceStage` en modo calendario:** no se ve el eje ni el resumen.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): show prices, axis and summary in the bar chart`.

@@ -22,7 +22,13 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 - **R2.1** EL SISTEMA DEBE mostrar un calendario del mes, con semanas de lunes a domingo, y en cada día el precio más bajo que cumple los filtros activos.
 - **R2.2** EL SISTEMA DEBE colorear cada día como barato, medio o caro según su precio relativo al resto de los días del mes con los mismos filtros, y marcar con ★ el día más barato.
-- **R2.3** EL SISTEMA DEBE ofrecer un control **Calendario / Gráfico** que cambia entre la grilla y un gráfico de barras (una barra por día, altura proporcional al precio).
+- **R2.3** EL SISTEMA DEBE ofrecer un control **Calendario / Gráfico** que cambia entre la grilla y un gráfico de barras (una barra por día, altura proporcional al precio). En modo gráfico, EL SISTEMA DEBE además mostrar el costo:
+  - un eje a la izquierda con tres valores (mínimo, medio y máximo del mes) y líneas guía punteadas a esa altura;
+  - un cartel con el precio sobre la barra del día más barato (con ★) y sobre la del día elegido (si es el mismo día, un solo cartel con ★);
+  - un tooltip en cada barra, al pasar el mouse o enfocarla, con el precio y el día (por ejemplo "US$ 1.261 · Domingo 13 de diciembre");
+  - un resumen debajo del gráfico: "Mín US$ 664 · Promedio US$ 1.130 · Máx US$ 1.655", calculado sobre los días con precio y con los filtros y la moneda vigentes.
+
+  Los valores del eje usan formato compacto: en US$ "664" o "1,26k"; en $ "950k" o "1,18M". El cartel, el tooltip y el resumen usan el formato completo. Las barras mantienen el escalado actual (15 % para el mínimo, 100 % para el máximo). *(Cambio 2026-11-26: el usuario eligió la opción B del mockup de gráfico.)*
 - **R2.4** CUANDO el usuario cambia entre Calendario y Gráfico, EL SISTEMA DEBE mantener el día elegido, los filtros y el panel del día.
 - **R2.5** CUANDO un día no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrarlo apagado y sin precio.
 - **R2.6** CUANDO la consulta de un día falla, EL SISTEMA DEBE mostrar ese día como "no se pudo consultar" sin romper el resto del mes.
@@ -87,7 +93,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 ## R8. Animaciones
 
-- **R8.1** Búsqueda: mientras se consultan precios, un avión recorre una ruta punteada y las celdas muestran un esqueleto que brilla.
+- **R8.1** Búsqueda: mientras se consultan precios, se muestra un **tablero de partidas**. Unas solapas estilo cartel de aeropuerto giran letras al azar y se van asentando en los códigos de la búsqueda (por ejemplo, BUE ✈ MAD), una solapa tras otra. Mientras siga buscando, el giro se repite cada ~2,8 s. El texto "Buscando en todos los proveedores…" va debajo. Las celdas del calendario muestran un esqueleto que brilla. *(Cambio 2026-11-26: reemplaza al avión en arco.)*
 - **R8.2** Resultados: las celdas aparecen en cascada en diagonal y cada precio cuenta hasta su valor.
 - **R8.3** Calendario ↔ Gráfico: cada celda se transforma en su barra, y viceversa.
 - **R8.4** Panel del día: entra deslizándose desde la derecha y los vuelos aparecen uno tras otro.
