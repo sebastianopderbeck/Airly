@@ -4,8 +4,8 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Transition, Variants } from 'motion/react'
 import { PlaneLoader } from '../../design-system'
+import { formatCellPrice } from '../../domain/cellPrice'
 import { axisDayNumbers } from '../../domain/chartAxis'
-import { formatPrice } from '../../domain/currency'
 import type { CurrencyCode } from '../../domain/currency'
 import { buildDayViews } from '../../domain/dayView'
 import type { PriceRange } from '../../domain/dayView'
@@ -59,7 +59,7 @@ const PriceStage = ({
 }: PriceStageProps): React.JSX.Element => {
   const cells = useMemo(() => monthGrid(month), [month])
   const keyboard = useCalendarKeyboard({ cells, summaries, selectedDate, view, onSelect })
-  const formatAmount = useCallback((amount: number) => formatPrice(amount, currency), [currency])
+  const formatAmount = useCallback((amount: number) => formatCellPrice(amount, currency), [currency])
 
   const days = useMemo(
     () => buildDayViews(cells, { summaries, thresholds, range, cheapestDate, currency, isLoading }),

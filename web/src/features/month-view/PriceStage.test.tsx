@@ -99,6 +99,24 @@ describe('PriceStage', () => {
     expect(screen.getByRole('button', { name: 'Domingo 7 de marzo, US$ 635' })).toBeInTheDocument()
   })
 
+  it('shows pesos in millions inside the cell and the full amount in its label', async () => {
+    const pesosPerDollar = 2000
+    const pesosSummaries = summarizeMonth(
+      Array.from({ length: DAYS_IN_MARCH }, (_, offset) => dayResult(offset + 1)),
+      DEFAULT_FILTERS,
+      (flight) => flight.price * pesosPerDollar,
+    )
+    const pesos = pesosSummaries.flatMap((summary) => (summary.minPrice === null ? [] : [summary.minPrice]))
+    renderStage({
+      summaries: pesosSummaries,
+      thresholds: levelThresholds(pesos),
+      range: { min: Math.min(...pesos), max: Math.max(...pesos) },
+      currency: 'ARS',
+    })
+    const cheapest = screen.getByRole('button', { name: 'Sábado 6 de marzo, $ 1.040.000, el más barato' })
+    expect(await within(cheapest).findByText('$ 1,04 M')).toBeInTheDocument()
+  })
+
   it('disables past days', () => {
     renderStage()
     expect(screen.getByRole('button', { name: 'Lunes 1 de marzo, día pasado' })).toBeDisabled()

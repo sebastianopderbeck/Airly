@@ -12,7 +12,7 @@ const CURRENCY_CODES: readonly string[] = ['USD', 'ARS']
 
 const BASE_CURRENCY: CurrencyCode = 'USD'
 
-const CURRENCY_PREFIX: Record<CurrencyCode, string> = { USD: 'US$ ', ARS: '$ ' }
+export const CURRENCY_PREFIX: Record<CurrencyCode, string> = { USD: 'US$ ', ARS: '$ ' }
 
 const amountFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0, useGrouping: 'always' })
 

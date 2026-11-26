@@ -4,7 +4,7 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -40,9 +40,13 @@
 }
 
 .figure {
+  max-width: 100%;
   margin-top: calc(var(--space-1) / 2);
-  font-size: var(--font-size-12);
+  overflow: hidden;
+  font-size: var(--font-size-11);
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: opacity var(--motion-base) var(--ease-standard) var(--motion-morph);
 }
 
@@ -83,8 +87,9 @@
   color: var(--color-price-high);
 }
 
-.cheapest .figure::after {
+.cheapest .number::after {
   content: ' ★';
+  color: var(--color-price-low);
 }
 
 .selected {
