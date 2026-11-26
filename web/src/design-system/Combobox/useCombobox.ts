@@ -25,7 +25,8 @@ const useCombobox = <T,>({ items, onInputChange, onSelect }: UseComboboxParams<T
   const baseId = useId()
   const listboxId = `${baseId}-listbox`
   const [isOpen, setIsOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION)
+  const [rawActiveIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION)
+  const activeIndex = rawActiveIndex < items.length ? rawActiveIndex : NO_ACTIVE_OPTION
 
   const getOptionId = (index: number): string => `${baseId}-option-${index}`
 
@@ -49,13 +50,11 @@ const useCombobox = <T,>({ items, onInputChange, onSelect }: UseComboboxParams<T
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       setIsOpen(true)
-      setActiveIndex((current) => (items.length === 0 ? NO_ACTIVE_OPTION : (current + 1) % items.length))
+      setActiveIndex(items.length === 0 ? NO_ACTIVE_OPTION : (activeIndex + 1) % items.length)
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setIsOpen(true)
-      setActiveIndex((current) =>
-        items.length === 0 ? NO_ACTIVE_OPTION : current <= 0 ? items.length - 1 : current - 1,
-      )
+      setActiveIndex(items.length === 0 ? NO_ACTIVE_OPTION : activeIndex <= 0 ? items.length - 1 : activeIndex - 1)
     } else if (event.key === 'Enter') {
       const activeItem = items[activeIndex]
       if (isOpen && activeItem !== undefined) {

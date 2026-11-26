@@ -1,0 +1,22 @@
+.search {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.month {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.go {
+  padding: 0 var(--space-5);
+  font-weight: 700;
+}

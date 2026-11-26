@@ -86,3 +86,29 @@ describe('Combobox', () => {
     expect(screen.getByRole('status')).toBeInTheDocument()
   })
 })
+
+describe('Combobox with changing items', () => {
+  it('never points aria-activedescendant to a missing option when items shrink', async () => {
+    const onSelect = vi.fn()
+    const renderWith = (items: City[]) => (
+      <Combobox<City>
+        label="Destino"
+        items={items}
+        getKey={(city) => city.code}
+        getLabel={(city) => city.name}
+        inputValue="M"
+        onInputChange={() => undefined}
+        onSelect={onSelect}
+      />
+    )
+    const { rerender } = render(renderWith([madrid, malaga, { code: 'MIA', name: 'Miami' }]))
+    const input = screen.getByRole('combobox', { name: 'Destino' })
+    await userEvent.click(input)
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Málaga' }).id)
+    rerender(renderWith([madrid]))
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+    await userEvent.keyboard('{Enter}')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+})
