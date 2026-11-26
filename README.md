@@ -31,7 +31,7 @@ Desde la raíz del repo:
 - `npm run setup`: instala las dependencias de la raíz (`concurrently`), de `web/` y de `api/`.
 - `npm run dev`: levanta la API (puerto 8787) y la web (puerto 5173) juntas.
 - `npm test`: corre los tests de web (Vitest) y de api (pytest). No consulta a Google.
-- `npm run lint`: corre `oxlint` en web y `ruff` en api.
+- `npm run lint`: corre `oxlint` en web, y `ruff check` y `ruff format --check` en api.
 
 Desde la raíz, para la web:
 

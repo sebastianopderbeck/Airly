@@ -48,7 +48,9 @@ def make_client(tmp_path: Path, provider: FakeProvider | None = None, fx: FxServ
 
 
 def test_month_ok_camel_case(tmp_path: Path) -> None:
-    response = make_client(tmp_path).get("/api/month", params={"origin": "BUE", "destination": "MAD", "month": "2026-11"})
+    response = make_client(tmp_path).get(
+        "/api/month", params={"origin": "BUE", "destination": "MAD", "month": "2026-11"}
+    )
     body = response.json()
     assert response.status_code == 200
     assert "fetchedAt" in body["days"][0]
@@ -57,13 +59,17 @@ def test_month_ok_camel_case(tmp_path: Path) -> None:
 
 
 def test_month_unknown_place_422(tmp_path: Path) -> None:
-    response = make_client(tmp_path).get("/api/month", params={"origin": "ZZZ", "destination": "MAD", "month": "2026-11"})
+    response = make_client(tmp_path).get(
+        "/api/month", params={"origin": "ZZZ", "destination": "MAD", "month": "2026-11"}
+    )
     assert response.status_code == 422
     assert response.json()["code"] == "UNKNOWN_PLACE"
 
 
 def test_month_invalid_month_422(tmp_path: Path) -> None:
-    response = make_client(tmp_path).get("/api/month", params={"origin": "BUE", "destination": "MAD", "month": "2020-01"})
+    response = make_client(tmp_path).get(
+        "/api/month", params={"origin": "BUE", "destination": "MAD", "month": "2020-01"}
+    )
     assert response.status_code == 422
     assert response.json()["code"] == "INVALID_MONTH"
 

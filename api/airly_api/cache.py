@@ -34,8 +34,7 @@ class DayCache:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as connection:
             connection.execute(
-                "CREATE TABLE IF NOT EXISTS day_results ("
-                "key TEXT PRIMARY KEY, payload_json TEXT, fetched_at TEXT)"
+                "CREATE TABLE IF NOT EXISTS day_results (key TEXT PRIMARY KEY, payload_json TEXT, fetched_at TEXT)"
             )
 
     @contextmanager

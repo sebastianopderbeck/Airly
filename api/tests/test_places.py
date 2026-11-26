@@ -12,7 +12,9 @@ def index():
 
 
 def test_resolve_metro_area(index):
-    assert index.resolve("BUE") == Place(type="city", code="BUE", name="Buenos Aires", airports=["EZE", "AEP"], country="AR")
+    assert index.resolve("BUE") == Place(
+        type="city", code="BUE", name="Buenos Aires", airports=["EZE", "AEP"], country="AR"
+    )
 
 
 def test_resolve_airport_case_insensitive(index):
