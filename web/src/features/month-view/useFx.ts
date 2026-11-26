@@ -13,13 +13,14 @@ export interface FxState {
 }
 
 const FX_STALE_TIME_MS = 60 * 60 * 1000
+const FX_RETRIES = 2
 
 const useFx = (enabled: boolean): FxState => {
   const { data, isError } = useQuery<FxResponse, ApiError>({
     queryKey: ['fx'],
     queryFn: () => fetchFx(),
     staleTime: FX_STALE_TIME_MS,
-    retry: false,
+    retry: FX_RETRIES,
     enabled,
   })
 

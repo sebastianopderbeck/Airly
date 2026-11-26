@@ -7,6 +7,7 @@ import { makeDay, makeFlight, makeFx, makeMonth } from '../test/fixtures'
 import App from './App'
 
 const TODAY = new Date(2026, 10, 26)
+const FX_RETRY_WINDOW_MS = 10_000
 
 const madrid: Place = { type: 'airport', code: 'MAD', name: 'Madrid Barajas', airports: ['MAD'], country: 'ES' }
 const lisbon: Place = { type: 'city', code: 'LIS', name: 'Lisboa', airports: ['LIS'], country: 'PT' }
@@ -62,6 +63,7 @@ describe('App', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -170,17 +172,20 @@ describe('App', () => {
     expect(screen.getByRole('radio', { name: '$' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('fx unavailable disables pesos', async () => {
+  it('fx unavailable disables pesos after retrying', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     const failingFetch = stubRoutes({ fx: () => jsonResponse({ code: 'FX_UNAVAILABLE', message: 'down' }, 503) })
     window.history.replaceState(null, '', '/?to=MAD&month=2027-03&cur=ARS')
     render(<App today={TODAY} />)
+    expect(screen.getByRole('radio', { name: '$' })).toBeEnabled()
+    await act(() => vi.advanceTimersByTimeAsync(FX_RETRY_WINDOW_MS))
     await waitFor(() => expect(screen.getByRole('radio', { name: '$' })).toBeDisabled())
     expect(screen.getByRole('radio', { name: '$' })).toHaveAttribute(
       'title',
       'No pudimos obtener la cotización del dólar',
     )
     expect(screen.getByRole('radio', { name: 'US$' })).toHaveAttribute('aria-checked', 'true')
-    expect(requestsTo(failingFetch, '/api/fx/usd-ars')).toHaveLength(1)
+    expect(requestsTo(failingFetch, '/api/fx/usd-ars')).toHaveLength(3)
     await waitForResolvedOrigin()
   })
 })
