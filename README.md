@@ -19,7 +19,7 @@ npm run setup
 npm run dev
 ```
 
-Después abrí <http://localhost:5173>. Por ejemplo, Buenos Aires → Madrid en marzo de 2027:
+`npm run setup` instala todo lo necesario (la raíz, `web/` y `api/`) y alcanza con correrlo una vez. Después abrí <http://localhost:5173>. Por ejemplo, Buenos Aires → Madrid en marzo de 2027:
 <http://localhost:5173/?from=BUE&to=MAD&month=2027-03>.
 
 La web corre en el puerto 5173 y manda `/api` a la API, que corre en el puerto 8787.
@@ -28,7 +28,7 @@ La web corre en el puerto 5173 y manda `/api` a la API, que corre en el puerto 8
 
 Desde la raíz del repo:
 
-- `npm run setup`: instala las dependencias de `web/` y `api/`.
+- `npm run setup`: instala las dependencias de la raíz (`concurrently`), de `web/` y de `api/`.
 - `npm run dev`: levanta la API (puerto 8787) y la web (puerto 5173) juntas.
 - `npm test`: corre los tests de web (Vitest) y de api (pytest). No consulta a Google.
 - `npm run lint`: corre `oxlint` en web y `ruff` en api.
