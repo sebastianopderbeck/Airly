@@ -9,11 +9,16 @@ export const useAnimatedNumber = (value: number | null, fromRatio: number): numb
   const [displayed, setDisplayed] = useState<number | null>(value === null ? null : value * fromRatio)
   const latest = useRef<number | null>(displayed)
 
+  if (value === null && displayed !== null) {
+    setDisplayed(null)
+  }
+
   useEffect(() => {
     if (value === null || reducedMotion) {
+      latest.current = value
       return undefined
     }
-    const controls = animate(latest.current ?? value, value, {
+    const controls = animate(latest.current ?? value * fromRatio, value, {
       duration: COUNT_DURATION_SECONDS,
       ease: COUNT_EASE,
       onUpdate: (current) => {
@@ -22,10 +27,10 @@ export const useAnimatedNumber = (value: number | null, fromRatio: number): numb
       },
     })
     return () => controls.stop()
-  }, [value, reducedMotion])
+  }, [value, reducedMotion, fromRatio])
 
   if (value === null) {
     return null
   }
-  return Math.round(reducedMotion ? value : (displayed ?? value))
+  return Math.round(reducedMotion ? value : (displayed ?? value * fromRatio))
 }
