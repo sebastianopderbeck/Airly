@@ -1,0 +1,902 @@
+# Airly v1: plan de implementación (tasks)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** construir Airly v1, una app local que muestra el precio mínimo por día de un mes de vuelos solo ida, con filtros de escalas y valija estimada, panel del día con link a Google Flights, Design System claro/oscuro y las 7 animaciones aprobadas.
+
+**Architecture:** `api/` (FastAPI + `fli`) consulta Google Flights una vez por día del mes, guarda cada día en SQLite 6 h y devuelve los vuelos crudos normalizados. `web/` (React + TS + Vite) concentra la lógica de negocio en `src/domain/` (TS puro con specs), muestra con componentes del Design System en `src/design-system/` y anima con Motion. Los filtros se calculan en la pantalla y no generan consultas nuevas.
+
+**Tech Stack:** Node 22 + npm, React 19, TypeScript estricto, Vite, TanStack Query 5, Motion (`motion/react`), CSS Modules + `clsx`, Vitest + Testing Library, Storybook (react-vite). Python 3.12 + uv, FastAPI, `flights>=0.11.1,<0.12` (`fli`), `airportsdata`, `httpx`, SQLite, pytest, ruff.
+
+**Spec:** [`requirements.md`](./requirements.md) y [`design.md`](./design.md) (aprobados 2026-11-26). Quien ejecute lee los tres.
+
+## Global Constraints
+
+- **Git:** no hacer `git commit` salvo pedido explícito del usuario en ese momento. El último paso de cada tarea es **dejar los cambios en stage** (`git add`) con el mensaje de commit sugerido. Cuando el usuario pida commits: atómicos (uno por tarea), cada uno con build y tests en verde, sin `Co-Authored-By` ni menciones a Claude, sin cambiar autor ni committer.
+- **Código:** sin comentarios (ni `//`, ni bloques, ni JSDoc). Nombres autoexplicativos.
+- **React:**
+  - componentes funcionales `const Name = ({ a, b = 'x' }: NameProps) => …`, con destructuring y defaults en la firma;
+  - fragments `<>…</>`;
+  - `interface` para props y tipos de retorno explícitos; `any` prohibido;
+  - hooks propios (`useX.ts`) cuando la lógica pasa las 15 líneas;
+  - `useMemo` y `useCallback` para cálculos caros y callbacks pasados a hijos complejos;
+  - `key` nunca es un índice;
+  - early returns para carga y error;
+  - filtros y mapeos antes del `return`.
+- **Capa de datos:** reglas, constantes, tablas y derivaciones de negocio viven en `web/src/domain/`, un archivo por concepto, TS puro (sin React, sin hooks, sin store) y con `*.spec.ts` al lado. Los componentes solo muestran.
+- **Estilos:** CSS Modules + `clsx` con el patrón base + objeto de condicionales (`clsx(styles.base, { [styles.mod]: cond })`). Corchetes para clases kebab-case. Nunca `classnames` ni template literals para clases. Colores, tamaños, radios y tiempos solo vía tokens `var(--…)` de `tokens.css`.
+- **Copy (R10.3):** interfaz en español con estos textos exactos:
+  - Buscar: `Buscar`, `Buscando en todos los proveedores…`;
+  - filtros y vistas: `Directo`, `Hasta 1 escala`, `🧳 Valija incluida (est.)`, `Calendario`, `Gráfico`;
+  - vuelo: `Ver ofertas ↗`, `Valija incluida · est.`, `Sin valija · est.`, `Valija: sin dato · est.`, `Autotransferencia`;
+  - estados: `No hay vuelos con estos filtros este día.`, `Probá con otro día o sacá un filtro.`, `No se pudo consultar`, `Elegí un destino para ver el mes`.
+- **Plataforma:** macOS, escritorio de 1024 px o más (R10.2). Web en `:5173` con proxy `/api` → `http://127.0.0.1:8787`; API en `:8787`.
+- **Datos:** 1 adulto, turista, solo ida, USD, `language="es-419"`, `country="AR"`, `MaxStops.ONE_STOP_OR_FEWER`. Caché por día de 6 h, cotización 1 h, 4 workers.
+- **Movimiento:** todo lo animado respeta `prefers-reduced-motion` (R8.8). Ninguna animación bloquea un clic.
+- **Comandos de verificación:**
+  - un test de API: `uv --directory api run pytest <archivo> -v`;
+  - un test de web: `npm --prefix web run test -- --run <archivo>`;
+  - todo: `npm test` en la raíz.
+
+## Review Focus
+
+Casos que la spec implica pero ningún requisito prueba directamente. Cada uno tiene su test en la tarea indicada.
+
+1. **Mes actual casi terminado:** cuando todos los días que quedan son pasados, no hay día más barato. No debe romperse: se muestra un aviso para elegir otro mes. → Task 10 (`cheapestDay` devuelve `null`) y Task 18 (`MonthView`).
+2. **Vuelo sin precio en `fli`** (`price=None`): debe descartarse, no tomarse como 0, porque pasaría a ser "el más barato". → Task 4.
+3. **URL vieja o editada a mano** (mes pasado, mes fuera de rango, `stops` desconocido, día fuera del mes): se normaliza a valores por defecto sin error. → Task 11.
+4. **Cambiar de mes rápido mientras carga:** la respuesta lenta del mes anterior no puede pisar al mes nuevo. → Task 18.
+5. **Sin destino, o destino igual al origen:** no se consulta la API; se muestra `Elegí un destino para ver el mes` o se deshabilita `Buscar`. → Tasks 15 y 18.
+
+---
+
+### Task 1: Esqueleto del repo y arranque con un comando
+
+**Files:**
+- Modify: `.gitignore` (reemplazo completo), `README.md`
+- Create: `package.json` (raíz)
+- Create: `api/pyproject.toml`, `api/airly_api/__init__.py`, `api/airly_api/main.py`, `api/tests/__init__.py`, `api/tests/test_health.py`
+- Create: `web/` (plantilla Vite `react-ts`), `web/vite.config.ts`, `web/src/test/setup.ts`, `web/src/app/App.tsx`, `web/src/app/App.test.tsx`, `web/src/main.tsx`
+
+**Interfaces:**
+- Produces: `create_app() -> FastAPI` en `airly_api.main` (Task 7 le agrega dependencias) y `app = create_app()`. Scripts raíz `setup`, `dev`, `test`, `lint`.
+
+- [ ] **Step 1: Reemplazar `.gitignore`** con entradas para Node (`node_modules/`, `dist/`, `storybook-static/`, `coverage/`), Python (`.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`), `api/.data/`, `.superpowers/` y `.DS_Store`.
+- [ ] **Step 2: Crear `api/pyproject.toml`** con:
+  - `requires-python = ">=3.12"`;
+  - dependencias `fastapi`, `uvicorn[standard]`, `flights>=0.11.1,<0.12`, `httpx`, `airportsdata`;
+  - grupo `dev` con `pytest` y `ruff`;
+  - `[tool.pytest.ini_options] addopts = "-m 'not live'"` y `markers = ["live: consulta real a Google Flights"]`.
+
+  Correr `uv --directory api sync`.
+- [ ] **Step 3: Test que falla**: en `api/tests/test_health.py`
+
+```python
+def test_health():
+    client = TestClient(create_app())
+    assert client.get("/api/health").json() == {"status": "ok"}
+```
+
+- [ ] **Step 4:** `uv --directory api run pytest tests/test_health.py -v` → FAIL (no existe `create_app`).
+- [ ] **Step 5:** implementar `create_app()` con `GET /api/health`. Correr el test → PASS.
+- [ ] **Step 6: Armar `web/`.**
+  - Crear con `npm create vite@latest web -- --template react-ts` y borrar el boilerplate (`App.css`, `assets/`, contenido de `index.css`).
+  - Instalar `@tanstack/react-query motion clsx` y, como dev, `vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom`.
+  - `tsconfig.app.json`: `strict`, `noUncheckedIndexedAccess: true`, `lib` con `ES2023`.
+  - `vite.config.ts`: `server.port 5173`, proxy `/api` → `http://127.0.0.1:8787` y `test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', globals: true }`.
+  - `package.json` de web: script `"test": "vitest"`.
+- [ ] **Step 7: Test que falla**: `App.test.tsx` → `render(<App />)` y `expect(screen.getByRole('heading', { name: /airly/i })).toBeInTheDocument()`. Correr → FAIL. Implementar un `App` mínimo con `<h1>Airly</h1>` en `src/app/App.tsx` (y que `main.tsx` lo importe desde ahí). Correr → PASS.
+- [ ] **Step 8: `package.json` raíz** con dev dependency `concurrently` y scripts:
+  - `setup`: `npm --prefix web install && uv --directory api sync`
+  - `dev`: `concurrently -n api,web "uv --directory api run uvicorn airly_api.main:app --reload --port 8787" "npm --prefix web run dev"`
+  - `test`: `npm --prefix web run test -- --run && uv --directory api run pytest`
+  - `lint`: `npm --prefix web run lint && uv --directory api run ruff check .`
+- [ ] **Step 9: Verificar.**
+  - `npm install && npm test` → ambos lados en verde.
+  - `npm run dev` y, en otra terminal, `curl -s localhost:5173/api/health` → `{"status":"ok"}`.
+  - README: requisitos (Node 22+, Python 3.12+, uv) y comandos `npm run setup`, `npm run dev`, `npm test`.
+- [ ] **Step 10: Stage** → `git add -A` (sin `.superpowers/` ni `.idea/`). Mensaje sugerido: `chore: scaffold web and api with single dev command`.
+
+---
+
+### Task 2: Modelos del contrato y lugares (API)
+
+**Files:**
+- Create: `api/airly_api/models.py`, `api/airly_api/places.py`, `api/tests/factories.py`
+- Test: `api/tests/test_places.py`
+
+**Interfaces:**
+- Produces, en `models.py`. Todos heredan de `ApiModel(BaseModel)` con `ConfigDict(alias_generator=to_camel, populate_by_name=True)`:
+  - `Airline(code: str, name: str)`
+  - `Endpoint(airport: str, country: str, at: datetime)`
+  - `Leg(airline: Airline, flight_number: str, from_: str = Field(alias="from"), to: str, depart_at: datetime, arrive_at: datetime)`
+  - `Layover(airport: str, duration_minutes: int)`
+  - `Flight(id: str, price: int, duration_minutes: int, stops: int, self_transfer: bool, departure: Endpoint, arrival: Endpoint, legs: list[Leg], layovers: list[Layover], booking_url: str)`
+  - `DayStatus = Literal["ok", "empty", "error", "past"]`
+  - `DayResult(date: date, status: DayStatus, fetched_at: datetime | None, flights: list[Flight], error: str | None = None)`
+  - `Place(type: Literal["city", "airport"], code: str, name: str, airports: list[str], country: str)`
+  - `MonthResponse(origin: Place, destination: Place, month: str, currency: Literal["USD"], stale: bool, days: list[DayResult])`
+  - `FxRate(rate: float, updated_at: datetime)`
+  - `FxResponse(tarjeta: FxRate, oficial: FxRate)`
+- Produces, en `places.py`:
+  - `METRO_AREAS: dict[str, tuple[str, list[str]]]` con, como mínimo:
+    - `BUE` ("Buenos Aires", `EZE, AEP`), `SAO` ("São Paulo", `GRU, CGH, VCP`), `RIO` ("Río de Janeiro", `GIG, SDU`)
+    - `NYC` ("Nueva York", `JFK, EWR, LGA`), `CHI` ("Chicago", `ORD, MDW`), `WAS` ("Washington", `IAD, DCA, BWI`)
+    - `LON` ("Londres", `LHR, LGW, STN, LTN, LCY, SEN`), `PAR` ("París", `CDG, ORY, BVA`), `MIL` ("Milán", `MXP, LIN, BGY`), `ROM` ("Roma", `FCO, CIA`)
+    - `MOW` ("Moscú", `SVO, DME, VKO`), `STO` ("Estocolmo", `ARN, BMA, NYO`), `TYO` ("Tokio", `HND, NRT`)
+  - `class PlacesIndex(airports: Mapping[str, AirportInfo] | None = None)`. Con `None` carga `airportsdata.load("IATA")` filtrado a códigos presentes en `fli.models.Airport.__members__`. `AirportInfo` es un `TypedDict` con `name`, `city` y `country`. Métodos:
+    - `resolve(code: str) -> Place | None` (sin distinguir mayúsculas)
+    - `search(query: str, limit: int = 8) -> list[Place]`
+    - `country_of(iata: str) -> str`
+  - Un aeropuerto suelto es `Place(type="airport", code=iata, name=<city de airportsdata>, airports=[iata], country=…)`.
+
+- [ ] **Step 1: Tests que fallan** en `test_places.py`:
+
+```python
+def test_resolve_metro_area(index):
+    assert index.resolve("BUE") == Place(type="city", code="BUE", name="Buenos Aires", airports=["EZE", "AEP"], country="AR")
+
+def test_resolve_airport_case_insensitive(index):
+    place = index.resolve("mad")
+    assert (place.type, place.code, place.airports, place.country) == ("airport", "MAD", ["MAD"], "ES")
+
+def test_resolve_unknown_returns_none(index):
+    assert index.resolve("ZZZ") is None
+
+def test_search_accent_insensitive_cities_first(index):
+    results = index.search("sao")
+    assert results[0].code == "SAO"
+    assert any(p.code == "GRU" for p in results)
+
+def test_search_by_airport_name(index):
+    assert "EZE" in [p.code for p in index.search("pistarini")]
+
+def test_country_of(index):
+    assert index.country_of("EZE") == "AR"
+
+def test_metro_airports_exist_in_fli():
+    assert all(code in Airport.__members__ for _, codes in METRO_AREAS.values() for code in codes)
+
+def test_flight_serializes_camel_case():
+    flight_json = make_flight().model_dump(by_alias=True, mode="json")
+    assert {"durationMinutes", "selfTransfer", "bookingUrl"} <= flight_json.keys()
+    assert "from" in flight_json["legs"][0]
+```
+
+`index` es un fixture de módulo con `PlacesIndex()`. `make_flight` es un helper en `api/tests/factories.py` que arma un `Flight` válido; lo reusan las Tasks 4, 5 y 7.
+
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar `models.py` y `places.py`.**
+  - `search`: normaliza con `unicodedata` (NFKD, sin marcas, minúsculas).
+  - Coincide por código (exacto o prefijo), por ciudad (prefijo) y por nombre de aeropuerto (contiene).
+  - Orden: primero las ciudades de `METRO_AREAS`, después los aeropuertos.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(api): add contract models and places index`.
+
+---
+
+### Task 3: Caché por día en SQLite
+
+**Files:**
+- Create: `api/airly_api/cache.py`
+- Test: `api/tests/test_cache.py`
+
+**Interfaces:**
+- Consumes: `DayResult` (Task 2).
+- Produces:
+  - `day_key(origins: Sequence[str], destinations: Sequence[str], day: date) -> str`. Ordena y pasa a mayúsculas: `"AEP,EZE|MAD|2027-03-06"`.
+  - `class DayCache(path: Path, ttl: timedelta = timedelta(hours=6), now: Callable[[], datetime] = <utc now>)` con:
+    - `get(key: str) -> DayResult | None`
+    - `put(key: str, result: DayResult) -> None`, que lanza `ValueError` si `status` no es `ok` ni `empty`.
+
+- [ ] **Step 1: Tests que fallan** (reloj falso inyectado y `tmp_path`):
+  - `test_get_returns_fresh_result`: `put` y luego `get` devuelve un resultado igual.
+  - `test_get_expires_after_ttl`: el reloj avanza 6 h + 1 s → `get` es `None`.
+  - `test_put_overwrites`: el segundo `put` gana.
+  - `test_day_key_is_order_insensitive`: `day_key(["EZE","AEP"],["MAD"],d) == day_key(["aep","eze"],["mad"],d)`.
+  - `test_put_rejects_error_status`: `pytest.raises(ValueError)`.
+  - `test_concurrent_puts_from_threads`: 8 `put` desde un `ThreadPoolExecutor` → los 8 se pueden leer.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - Tabla `day_results(key TEXT PRIMARY KEY, payload_json TEXT, fetched_at TEXT)`.
+  - Se crea el directorio padre si no existe.
+  - Una conexión `sqlite3` por operación (seguro entre hilos). El payload se guarda con `model_dump_json()`.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(api): add per-day sqlite cache with ttl`.
+
+---
+
+### Task 4: Proveedor Google Flights (`fli`)
+
+**Files:**
+- Create: `api/airly_api/providers/__init__.py`, `api/airly_api/providers/base.py`, `api/airly_api/providers/google_flights.py`
+- Test: `api/tests/test_google_flights.py`
+
+**Interfaces:**
+- Consumes: `Flight`, `Airline`, `Endpoint`, `Leg`, `Layover` (Task 2); `PlacesIndex.country_of` (Task 2).
+- Produces:
+  - `base.py`:
+    - `class FlightProvider(Protocol)` con `search_day(self, origins: Sequence[str], destinations: Sequence[str], day: date) -> list[Flight]`
+    - `class ProviderBlockedError(Exception)`
+    - `class ProviderDayError(Exception)`
+  - `google_flights.py`:
+    - `to_flight(result: FlightResult, day: date, booking_url: str, country_of: Callable[[str], str]) -> Flight | None`
+    - `class GoogleFlightsProvider(places: PlacesIndex, client: SearchFlights | None = None)` que implementa `FlightProvider`.
+
+- [ ] **Step 1: Tests que fallan.** Los fakes son instancias reales de `fli.models.FlightResult` y `FlightLeg` armadas con `Airline.LA`, `Airport.EZE`, etc. El cliente es un fake con `search(filters, **kw)` y `build_flight_booking_url(result, **kw)` que registra sus llamadas.
+  - `test_maps_one_stop_itinerary`: LA 8064 EZE→GRU y LA 704 GRU→MAD, precio `519.6`, escala de 135 min en GRU.
+    - `flight.id == "2027-03-06|LA8064|LA704"`, `flight.price == 520`, `flight.stops == 1`
+    - `flight.layovers == [Layover(airport="GRU", duration_minutes=135)]`
+    - `flight.departure.country == "AR"`, `flight.arrival.country == "ES"`
+    - `flight.legs[0].airline == Airline(code="LA", name=Airline.LA.value)`
+  - `test_drops_price_unknown`: con `price=None`, `to_flight(...) is None` (Review Focus 2).
+  - `test_drops_two_stops`: con `stops=2` → `None`.
+  - `test_airline_code_strips_enum_prefix`: un tramo con `Airline._0B` → `code == "0B"`.
+  - `test_search_day_builds_filters_and_sorts`:
+    - `filters.stops == MaxStops.ONE_STOP_OR_FEWER` y `filters.seat_type == SeatType.ECONOMY`;
+    - aeropuertos de salida `{Airport.EZE, Airport.AEP}`;
+    - kwargs `currency="USD"`, `language="es-419"`, `country="AR"`;
+    - precios del resultado en orden ascendente.
+  - `test_search_day_none_returns_empty`: si `search` devuelve `None` → `[]`.
+  - `test_rejected_raises_blocked`: `SearchRejectedError(13)` → `ProviderBlockedError`.
+  - `test_bot_check_message_raises_blocked`: `SearchParseError('Google served its "Verifying..." bot check …')` → `ProviderBlockedError`.
+  - `test_timeout_raises_day_error`: `SearchTimeoutError("t")` → `ProviderDayError`.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - **Código de aerolínea:** `airline.name.lstrip("_")`; nombre: `airline.value`.
+  - **Salida y llegada:** la salida es el primer tramo y la llegada el último.
+  - **`booking_url`:** `client.build_flight_booking_url(result, currency="USD", language="es-419", country="AR")`.
+  - **Clasificación de errores:**
+    - `SearchRejectedError` → bloqueado;
+    - un `SearchClientError` cuyo texto contenga `Verifying`, `throttled` o `unsupported` → bloqueado;
+    - cualquier otro `SearchClientError` → `ProviderDayError(str(exc))`.
+  - **Log:** si un día trae 40 resultados o más y ningún directo, `logger.warning` con la fecha (design §5).
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(api): add google flights provider via fli`.
+
+---
+
+### Task 5: Servicio del mes
+
+**Files:**
+- Create: `api/airly_api/month.py`
+- Test: `api/tests/test_month.py`
+
+**Interfaces:**
+- Consumes: `FlightProvider`, `ProviderBlockedError`, `ProviderDayError` (Task 4); `DayCache`, `day_key` (Task 3); `PlacesIndex` (Task 2); `MonthResponse`, `DayResult` (Task 2).
+- Produces:
+  - `class InvalidMonthError(ValueError)` y `class UnknownPlaceError(ValueError)`.
+  - `parse_month(month: str, today: date) -> tuple[int, int]`. Acepta `YYYY-MM` dentro de [mes actual, +11] (R1.4).
+  - `month_days(year: int, month: int) -> list[date]`.
+  - `class MonthService(provider: FlightProvider, cache: DayCache, places: PlacesIndex, workers: int = 4, today: Callable[[], date] = date.today, now: Callable[[], datetime] = <utc now>)`.
+  - `MonthService.get_month(origin: str, destination: str, month: str, refresh: bool = False) -> MonthResponse`.
+
+- [ ] **Step 1: Tests que fallan.** Usan un `FakeProvider` con un dict `fecha → list[Flight] | Exception` y contador de llamadas, un `DayCache` en `tmp_path` y `today = 2026-11-26`.
+  - `test_parse_month_bounds`: aceptan `"2026-11"` y `"2027-10"`; lanzan `InvalidMonthError` `"2027-11"`, `"2026-10"`, `"2026-13"` y `"abc"`.
+  - `test_past_days_not_fetched`: en `"2026-11"`, los días 1 a 25 son `past` y el proveedor se llama 5 veces (del 26 al 30) (R1.5).
+  - `test_ok_and_empty_statuses`: día con vuelos → `ok`; día sin vuelos → `empty`.
+  - `test_uses_cache_within_ttl`: la segunda llamada hace 0 consultas al proveedor (R9.2).
+  - `test_refresh_bypasses_cache`: con `refresh=True` vuelve a consultar todos los días no pasados.
+  - `test_day_error_isolated_and_not_cached`: un día con `ProviderDayError("timeout")` queda `status="error", error="timeout"` y el resto `ok`. La segunda llamada consulta solo ese día (R2.6).
+  - `test_all_blocked_without_cache_raises`: todos los días con `ProviderBlockedError` → `pytest.raises(ProviderBlockedError)`.
+  - `test_all_blocked_with_cache_returns_stale`: con algunos días ya en caché y el resto bloqueado → `stale is True`, los bloqueados con `status="error", error="blocked"` y los de caché `ok` (R9.1).
+  - `test_unknown_place_raises`: origen `"ZZZ"` → `UnknownPlaceError`.
+  - `test_resolves_city_airports`: con origen `"BUE"`, el proveedor recibe `["EZE","AEP"]`.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - Las consultas faltantes corren en `ThreadPoolExecutor(max_workers=workers)`. Los días se devuelven ordenados por fecha.
+  - Solo se guardan en caché los días `ok` y `empty`.
+  - **Bloqueo:** si todos los días consultados quedaron bloqueados y hay al menos uno `ok` o `empty` (de caché) → `stale=True`. Si no hay ninguno → `ProviderBlockedError`.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(api): add month service with cache, past days and blocking`.
+
+---
+
+### Task 6: Cotización del dólar
+
+**Files:**
+- Create: `api/airly_api/fx.py`
+- Test: `api/tests/test_fx.py`
+
+**Interfaces:**
+- Consumes: `FxResponse`, `FxRate` (Task 2).
+- Produces:
+  - `DOLARAPI_BASE = "https://dolarapi.com/v1/dolares"`
+  - `class FxUnavailableError(Exception)`
+  - `class FxService(client: httpx.Client, ttl: timedelta = timedelta(hours=1), now: Callable[[], datetime] = <utc now>)` con `get() -> FxResponse`.
+
+- [ ] **Step 1: Tests que fallan** con `httpx.MockTransport`. Respuestas `{"casa":"tarjeta","venta":1550.0,"fechaActualizacion":"2026-11-26T14:30:00.000Z"}` y `{"casa":"oficial","venta":1190.0,…}`.
+  - `test_parses_venta_and_date`: `get().tarjeta.rate == 1550.0` y `get().oficial.rate == 1190.0`.
+  - `test_caches_for_one_hour`: 2 requests en la primera llamada, 0 dentro de la hora y 2 después de 1 h + 1 s.
+  - `test_http_error_raises_unavailable`: un 500 → `FxUnavailableError`.
+  - `test_malformed_payload_raises_unavailable`: `{}` → `FxUnavailableError`.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3:** implementar. Pide `/tarjeta` y `/oficial` y los guarda juntos en memoria.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(api): add usd-ars fx service (tarjeta and oficial)`.
+
+---
+
+### Task 7: Rutas HTTP y prueba real
+
+**Files:**
+- Modify: `api/airly_api/main.py`
+- Test: `api/tests/test_api.py`, `api/tests/test_live.py`
+
+**Interfaces:**
+- Consumes: `MonthService`, `InvalidMonthError`, `UnknownPlaceError` (Task 5); `ProviderBlockedError` (Task 4); `PlacesIndex` (Task 2); `FxService`, `FxUnavailableError` (Task 6).
+- Produces: `create_app(month_service: MonthService | None = None, places: PlacesIndex | None = None, fx: FxService | None = None) -> FastAPI`. Con `None` arma las dependencias reales:
+  - `PlacesIndex()`;
+  - `DayCache(<api>/.data/airly.db)`;
+  - `GoogleFlightsProvider`;
+  - `httpx.Client(timeout=10)`.
+
+  Rutas:
+  - `GET /api/health`
+  - `GET /api/month?origin&destination&month&refresh=false` → `MonthResponse`
+  - `GET /api/places?q` (mínimo 1 carácter) → `list[Place]`
+  - `GET /api/fx/usd-ars` → `FxResponse`
+
+  Errores, con cuerpo `{"code": …, "message": …}`:
+  - `UnknownPlaceError` → 422 `UNKNOWN_PLACE`
+  - `InvalidMonthError` → 422 `INVALID_MONTH`
+  - `ProviderBlockedError` → 503 `PROVIDER_BLOCKED`
+  - `FxUnavailableError` → 503 `FX_UNAVAILABLE`
+
+- [ ] **Step 1: Tests que fallan** (`TestClient(create_app(fakes…))`):
+  - `test_month_ok_camel_case`: el JSON trae `days[0]["fetchedAt"]`, `origin["airports"] == ["EZE","AEP"]` y `stale is False`.
+  - `test_month_unknown_place_422`, `test_month_invalid_month_422`, `test_month_blocked_503`: código HTTP y `code` esperados.
+  - `test_places_search`: `GET /api/places?q=bue` → el primero es `"BUE"`.
+  - `test_fx_ok` y `test_fx_unavailable_503`.
+  - `test_live.py` con `@pytest.mark.live`, test `test_live_single_day_search`: `GoogleFlightsProvider(PlacesIndex()).search_day(["EZE","AEP"], ["MAD"], date.today() + timedelta(days=90))` → al menos un vuelo, y todos con `booking_url.startswith("https://www.google.com/travel/flights/booking?tfs=")`.
+- [ ] **Step 2:** correr `uv --directory api run pytest tests/test_api.py -v` → FAIL.
+- [ ] **Step 3:** implementar las rutas como funciones `def` sincrónicas (FastAPI las corre en su pool de hilos).
+- [ ] **Step 4:** correr → PASS. Correr `uv --directory api run pytest -m live -v` → PASS (consulta real; si Google bloquea, anotarlo y reintentar más tarde).
+- [ ] **Step 5: Verificar a mano.** Con `npm run dev`, `curl -s 'localhost:5173/api/month?origin=BUE&destination=MAD&month=<mes siguiente>'` devuelve días con vuelos. Una segunda llamada responde al instante (caché).
+- [ ] **Step 6: Stage.** Mensaje: `feat(api): expose month, places and fx endpoints`.
+
+---
+
+### Task 8: Contrato y cliente HTTP (web)
+
+**Files:**
+- Create: `web/src/api/types.ts`, `web/src/api/client.ts`, `web/src/test/fixtures.ts`
+- Test: `web/src/api/client.test.ts`
+
+**Interfaces:**
+- Produces, en `types.ts`, en espejo del JSON de Task 7:
+  - `Airline`, `Endpoint`, `Leg` (`from`, `to`, `departAt`, `arriveAt`), `Layover`, `Flight`
+  - `DayStatus`, `DayResult`
+  - `Place`, `MonthResponse`
+  - `FxRate`, `FxResponse`
+  - `ApiErrorCode = 'UNKNOWN_PLACE' | 'INVALID_MONTH' | 'PROVIDER_BLOCKED' | 'FX_UNAVAILABLE' | 'NETWORK' | 'UNKNOWN'`
+- Produces, en `client.ts`:
+  - `class ApiError extends Error { code: ApiErrorCode; status: number }`
+  - `fetchMonth(params: { origin: string; destination: string; month: string; refresh?: boolean }, signal?: AbortSignal): Promise<MonthResponse>`
+  - `fetchPlaces(query: string, signal?: AbortSignal): Promise<Place[]>`
+  - `fetchFx(signal?: AbortSignal): Promise<FxResponse>`
+- Produces, en `fixtures.ts`: `makeFlight(overrides?: Partial<Flight>): Flight`, `makeDay(overrides?: Partial<DayResult>): DayResult`, `makeMonth(overrides?: Partial<MonthResponse>): MonthResponse`, `makeFx(): FxResponse` (tarjeta 1550, oficial 1190). Los usan todas las tareas de web siguientes.
+
+- [ ] **Step 1: Tests que fallan** (`vi.stubGlobal('fetch', …)`):
+  - `fetchMonth` arma `/api/month?origin=BUE&destination=MAD&month=2027-03` sin `refresh` y agrega `&refresh=true` cuando corresponde.
+  - Un 503 con `{"code":"PROVIDER_BLOCKED"}` rechaza con `ApiError` de `code` `'PROVIDER_BLOCKED'` y `status` 503.
+  - Un `fetch` que lanza `TypeError` rechaza con `code` `'NETWORK'`.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(web): add api contract types and http client`.
+
+---
+
+### Task 9: Dominio: escalas, tipo de vuelo, valija y filtros
+
+**Files** (en `web/src/domain/`, cada uno con su `.spec.ts`):
+- Create: `stopsFilter.ts`, `routeScope.ts`, `baggagePolicy.ts`, `baggageEstimate.ts`, `flightFilters.ts`
+
+**Interfaces:**
+- Consumes: `Flight` (Task 8).
+- Produces:
+  - `stopsFilter.ts`:
+    - `type StopsFilter = 'direct' | 'upToOne'`
+    - `DEFAULT_STOPS_FILTER: StopsFilter = 'upToOne'`
+    - `isStopsFilter(value: string): value is StopsFilter`
+    - `matchesStops(flight: Pick<Flight, 'stops'>, filter: StopsFilter): boolean`
+  - `routeScope.ts`:
+    - `type RouteScope = 'domestic' | 'regional' | 'intercontinental'`
+    - `SOUTH_AMERICA_COUNTRIES: ReadonlySet<string>` = `AR BO BR CL CO EC FK GF GY PE PY SR UY VE`
+    - `routeScope(originCountry: string, destinationCountry: string): RouteScope`
+    - `isArgentineDomestic(flight: Pick<Flight, 'departure' | 'arrival'>): boolean`
+  - `baggagePolicy.ts`:
+    - `type BaggageStatus = 'included' | 'notIncluded' | 'unknown'`
+    - `interface BaggagePolicy { byScope: Partial<Record<RouteScope, Exclude<BaggageStatus, 'unknown'>>>; source: string; checkedAt: string }`
+    - `BAGGAGE_POLICIES: ReadonlyMap<string, BaggagePolicy>`
+    - `policyStatus(airlineCode: string, scope: RouteScope, policies?: ReadonlyMap<string, BaggagePolicy>): BaggageStatus`
+  - `baggageEstimate.ts`: `estimateBaggage(flight: Flight, policies?: ReadonlyMap<string, BaggagePolicy>): BaggageStatus`
+  - `flightFilters.ts`:
+    - `interface FlightFilters { stops: StopsFilter; bagIncluded: boolean }`
+    - `DEFAULT_FILTERS: FlightFilters = { stops: 'upToOne', bagIncluded: false }`
+    - `matchesFilters(flight: Flight, filters: FlightFilters): boolean`
+
+- [ ] **Step 1: Tests que fallan.**
+
+```ts
+expect(matchesStops({ stops: 1 }, 'direct')).toBe(false)
+expect(matchesStops({ stops: 0 }, 'upToOne') && matchesStops({ stops: 1 }, 'upToOne')).toBe(true)
+expect(isStopsFilter('x')).toBe(false)
+expect(routeScope('AR', 'AR')).toBe('domestic')
+expect(routeScope('AR', 'CL')).toBe('regional')
+expect(routeScope('AR', 'ES')).toBe('intercontinental')
+expect(routeScope('US', 'ES')).toBe('intercontinental')
+expect(policyStatus('FO', 'domestic')).toBe('notIncluded')
+expect(policyStatus('JA', 'regional')).toBe('notIncluded')
+expect(policyStatus('ZZ', 'domestic')).toBe('unknown')
+expect([...BAGGAGE_POLICIES.values()].every(p => p.source.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(p.checkedAt))).toBe(true)
+const testPolicies = new Map([['XX', inc], ['YY', notInc]])
+expect(estimateBaggage(flightWithLegs(['XX', 'YY']), testPolicies)).toBe('notIncluded')
+expect(estimateBaggage(flightWithLegs(['XX', 'ZZ']), testPolicies)).toBe('unknown')
+expect(estimateBaggage(flightWithLegs(['XX']), testPolicies)).toBe('included')
+expect(matchesFilters(unknownBagFlight, { stops: 'upToOne', bagIncluded: true })).toBe(false)
+```
+
+`inc` y `notInc` son `BaggagePolicy` de prueba que cubren los tres tipos de vuelo. `flightWithLegs` usa `makeFlight`. También se prueba `isArgentineDomestic`: AEP→MDZ `true` y EZE→SCL `false`.
+
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Investigar y cargar `BAGGAGE_POLICIES`.** Para cada aerolínea:
+  - Códigos: AR, LA (también JJ, LP, XL y 4C de LATAM), FO, JA, H2, G3, AD, AV, CM, IB, UX, AF, KL, LH, AZ, TK, EK, QR, ET, AA, UA, DL, AM, BA.
+  - Abrir su página oficial de tarifas o equipaje y registrar si **la tarifa turista más barata** incluye al menos una valija facturada, por cada tipo de vuelo que opera desde o hacia Argentina.
+  - Guardar `source` (URL) y `checkedAt` (fecha del día).
+  - Lo que no se pueda confirmar no se carga (queda `unknown`, R5.3).
+- [ ] **Step 4: Implementar el resto.** `estimateBaggage` usa el tipo de vuelo del itinerario (`departure.country` y `arrival.country`) y combina los tramos así (R5.4):
+  - si algún tramo es `notIncluded`, el vuelo es `notIncluded`;
+  - si no, y algún tramo es `unknown`, el vuelo es `unknown`;
+  - si no, `included`.
+- [ ] **Step 5:** correr → PASS.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): add stops, route scope and baggage estimate domain`.
+
+---
+
+### Task 10: Dominio: moneda, niveles de precio y resumen del mes
+
+**Files** (en `web/src/domain/` con spec): `currency.ts`, `priceLevel.ts`, `monthPrices.ts`
+
+**Interfaces:**
+- Consumes: `Flight`, `DayResult` (Task 8); `FlightFilters`, `matchesFilters` (Task 9); `isArgentineDomestic` (Task 9).
+- Produces:
+  - `currency.ts`:
+    - `type CurrencyCode = 'USD' | 'ARS'`
+    - `isCurrencyCode(v: string): v is CurrencyCode`
+    - `interface FxRates { tarjeta: number; oficial: number }`
+    - `priceIn(flight: Flight, currency: CurrencyCode, rates: FxRates | null): number`
+    - `formatPrice(amount: number, currency: CurrencyCode): string`
+  - `priceLevel.ts`:
+    - `type PriceLevel = 'low' | 'mid' | 'high'`
+    - `interface LevelThresholds { low: number; mid: number }`
+    - `levelThresholds(prices: readonly number[]): LevelThresholds | null`
+    - `priceLevel(price: number, thresholds: LevelThresholds): PriceLevel`
+    - `barHeightPercent(price: number | null, min: number, max: number): number`
+  - `monthPrices.ts`:
+    - `type DayState = 'ok' | 'none' | 'error' | 'past'`
+    - `interface DaySummary { date: string; state: DayState; minPrice: number | null; flights: Flight[] }`
+    - `summarizeMonth(days: readonly DayResult[], filters: FlightFilters, toPrice: (flight: Flight) => number): DaySummary[]`
+    - `cheapestDay(summaries: readonly DaySummary[]): DaySummary | null`
+    - `oldestFetchedAt(days: readonly DayResult[]): string | null`
+
+- [ ] **Step 1: Tests que fallan.**
+
+```ts
+expect(formatPrice(612, 'USD')).toBe('US$ 612')
+expect(formatPrice(1052, 'USD')).toBe('US$ 1.052')
+expect(formatPrice(948600, 'ARS')).toBe('$ 948.600')
+expect(priceIn(makeFlight({ price: 520 }), 'ARS', { tarjeta: 1550, oficial: 1190 })).toBe(806000)
+expect(priceIn(domesticFlight100, 'ARS', { tarjeta: 1550, oficial: 1190 })).toBe(119000)
+expect(priceIn(makeFlight({ price: 520 }), 'ARS', null)).toBe(520)
+const t = levelThresholds([500, 600, 700])!
+expect([500, 600, 700].map(p => priceLevel(p, t))).toEqual(['low', 'mid', 'high'])
+expect(priceLevel(500, levelThresholds([500])!)).toBe('low')
+expect([500, 500, 500].map(p => priceLevel(p, levelThresholds([500, 500, 500])!))).toEqual(['low', 'low', 'low'])
+expect(levelThresholds([])).toBeNull()
+expect(barHeightPercent(null, 500, 700)).toBe(4)
+expect(barHeightPercent(500, 500, 700)).toBe(15)
+expect(barHeightPercent(700, 500, 700)).toBe(100)
+expect(barHeightPercent(600, 600, 600)).toBe(100)
+```
+
+Casos de `summarizeMonth`:
+  - Un día `ok` donde ningún vuelo pasa el filtro da `state 'none'` y `minPrice null`. Uno `empty` da `'none'`, uno `error` da `'error'` y uno `past` da `'past'`.
+  - `minPrice` es el `toPrice` del más barato filtrado, y `flights` queda ordenado de menor a mayor.
+
+Casos de `cheapestDay`: ante empate elige la fecha más temprana. Con todos los días `past` devuelve `null` (Review Focus 1).
+
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - `formatPrice` usa `new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0, useGrouping: 'always' })` con prefijo `US$ ` o `$ `.
+  - `priceIn` en ARS hace `Math.round(price × (isArgentineDomestic ? oficial : tarjeta))`.
+  - Terciles: `low = s[ceil(n/3) − 1]` y `mid = s[ceil(2n/3) − 1]`, sobre los precios ordenados.
+  - `barHeightPercent` = `15 + 85 × (price − min) / (max − min)`.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(web): add currency, price level and month summary domain`.
+
+---
+
+### Task 11: Dominio: textos, meses, antigüedad de precios y estado de búsqueda
+
+**Files** (en `web/src/domain/` con spec): `flightText.ts`, `monthRange.ts`, `freshness.ts`, `searchState.ts`
+
+**Interfaces:**
+- Consumes: `Flight` (Task 8); `StopsFilter`, `FlightFilters`, `DEFAULT_FILTERS` (Task 9); `CurrencyCode` (Task 10).
+- Produces:
+  - `flightText.ts`:
+    - `formatTime(at: string): string`
+    - `dayOffset(departAt: string, arriveAt: string): number`
+    - `formatSchedule(flight: Flight): string`
+    - `formatDuration(minutes: number): string`
+    - `formatStops(flight: Flight): string`
+    - `airlinesLabel(flight: Flight): string`
+    - `formatDayTitle(date: string): string`
+    - `dayAriaLabel(date: string, price: string | null, isCheapest: boolean, state: 'ok' | 'none' | 'error' | 'past'): string`
+  - `monthRange.ts`:
+    - `currentMonth(today: Date): string`
+    - `allowedMonths(today: Date): string[]`
+    - `isAllowedMonth(month: string, today: Date): boolean`
+    - `shiftMonth(month: string, delta: number): string`
+    - `monthLabel(month: string): string`
+    - `interface GridCell { date: string; column: number; row: number }`
+    - `monthGrid(month: string): GridCell[]`
+  - `freshness.ts`: `formatFreshness(fetchedAt: string | null, now: Date): string | null`
+  - `searchState.ts`:
+    - `type ViewMode = 'calendar' | 'chart'`
+    - `interface SearchState { from: string; to: string | null; month: string; filters: FlightFilters; view: ViewMode; currency: CurrencyCode; day: string | null }`
+    - `DEFAULT_ORIGIN = 'BUE'`
+    - `parseSearchState(query: string, today: Date): SearchState`
+    - `serializeSearchState(state: SearchState): string`. Claves: `from`, `to`, `month`, `stops`, `bag` (`0`/`1`), `view`, `cur`, `day`; omite `to` y `day` cuando son `null`.
+
+- [ ] **Step 1: Tests que fallan.**
+
+```ts
+expect(formatSchedule(latamFlight)).toBe('06:10 → 06:30 +1')
+expect(formatSchedule(sameDayFlight)).toBe('09:00 → 11:15')
+expect(dayOffset('2027-03-06T23:55:00', '2027-03-08T01:00:00')).toBe(2)
+expect([1160, 735, 720, 45].map(formatDuration)).toEqual(['19h 20m', '12h 15m', '12h', '45m'])
+expect(formatStops(directFlight)).toBe('Directo')
+expect(formatStops(latamFlight)).toBe('1 escala · GRU')
+expect(airlinesLabel(mixedFlight)).toBe('Aerolíneas Argentinas + Iberia')
+expect(formatDayTitle('2027-03-06')).toBe('Sábado 6 de marzo')
+expect(dayAriaLabel('2027-03-06', 'US$ 520', true, 'ok')).toBe('Sábado 6 de marzo, US$ 520, el más barato')
+expect(dayAriaLabel('2027-03-07', null, false, 'none')).toBe('Domingo 7 de marzo, sin vuelos con estos filtros')
+expect(dayAriaLabel('2027-03-08', null, false, 'error')).toBe('Lunes 8 de marzo, no se pudo consultar')
+const today = new Date(2026, 10, 26)
+expect(allowedMonths(today)).toHaveLength(12)
+expect(allowedMonths(today)[0]).toBe('2026-11')
+expect(allowedMonths(today)[11]).toBe('2027-10')
+expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+expect(shiftMonth('2027-01', -1)).toBe('2026-12')
+expect(monthLabel('2027-03')).toBe('Marzo 2027')
+expect(monthGrid('2027-03')[0]).toEqual({ date: '2027-03-01', column: 0, row: 0 })
+expect(monthGrid('2027-03')[30]).toEqual({ date: '2027-03-31', column: 2, row: 4 })
+expect(monthGrid('2027-04')[0].column).toBe(3)
+const now = new Date('2026-11-26T18:00:00Z')
+expect(formatFreshness('2026-11-26T17:59:40Z', now)).toBe('Precios recién actualizados')
+expect(formatFreshness('2026-11-26T17:35:00Z', now)).toBe('Precios de hace 25 min')
+expect(formatFreshness('2026-11-26T15:10:00Z', now)).toBe('Precios de hace 2 h')
+expect(parseSearchState('', today)).toEqual({ from: 'BUE', to: null, month: '2026-11', filters: DEFAULT_FILTERS, view: 'calendar', currency: 'USD', day: null })
+expect(parseSearchState(serializeSearchState(sample), today)).toEqual(sample)
+expect(parseSearchState('month=2020-01', today).month).toBe('2026-11')
+expect(parseSearchState('month=2027-11', today).month).toBe('2026-11')
+expect(parseSearchState('stops=x', today).filters.stops).toBe('upToOne')
+expect(parseSearchState('month=2027-03&day=2027-04-02', today).day).toBeNull()
+expect(parseSearchState('bag=1', today).filters.bagIncluded).toBe(true)
+```
+
+Las últimas cinco aserciones cubren la Review Focus 3.
+
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - `dayOffset` compara las partes `YYYY-MM-DD` con `Date.UTC` (sin zona horaria).
+  - Los nombres de días y meses en español salen de tablas constantes del módulo, no de `Intl`, para que no dependan del entorno.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(web): add text, month range, freshness and search state domain`.
+
+---
+
+### Task 12: Design System: tokens, tema y Storybook
+
+**Files:**
+- Create: `web/src/design-system/tokens.css`, `web/src/design-system/global.css`
+- Create: `web/src/design-system/theme/theme.ts` y su spec `theme.spec.ts`
+- Create: `web/src/app/useTheme.ts`
+- Create: `web/src/design-system/ThemeToggle/ThemeToggle.tsx`, `.module.css`, `.stories.tsx`, `.test.tsx`
+- Create: `web/.storybook/main.ts`, `web/.storybook/preview.tsx`
+- Create: `web/scripts/contrast.mjs`
+- Modify: `web/index.html` (`lang="es"`, `<title>Airly</title>`, preconnect y link de Google Fonts a Plus Jakarta Sans 400;500;600;700;800), `web/src/main.tsx` (importa `tokens.css` y `global.css`)
+
+**Interfaces:**
+- Produces:
+  - `type Theme = 'light' | 'dark'`
+  - `THEME_STORAGE_KEY = 'airly.theme'`
+  - `resolveInitialTheme(stored: string | null, prefersDark: boolean): Theme`
+  - `useTheme(): { theme: Theme; toggleTheme: (origin?: { x: number; y: number }) => void }`. Aplica `document.documentElement.dataset.theme` y guarda en `localStorage` dentro de `try/catch`.
+  - `ThemeToggleProps { theme: Theme; onToggle: (origin: { x: number; y: number }) => void }`.
+  - Tokens semánticos exactos de design §7: `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-primary`, `--color-on-primary`, `--color-price-{low,mid,high}` con `-bg` y `-bar`, `--shadow-card`, `--ring-selected`.
+  - Más tokens: `--space-1…8` (4 px), `--radius-sm|md|lg|pill` (6/10/14/999), escala tipográfica 11/12/14/16/20/24/32, `--motion-fast|base|slow|morph` (150/250/400/600 ms), `--ease-standard: cubic-bezier(.2,.8,.2,1)`.
+
+- [ ] **Step 1: Tests que fallan.**
+  - `resolveInitialTheme('dark', false) === 'dark'`, `resolveInitialTheme(null, true) === 'dark'` y `resolveInitialTheme('bogus', false) === 'light'`.
+  - `ThemeToggle`: con `theme 'light'` el botón tiene `aria-label` "Cambiar a modo oscuro". Al hacer clic llama a `onToggle` con un objeto `{ x, y }` numérico.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - `tokens.css` define los valores de `[data-theme="light"]` (Cielo) y `[data-theme="dark"]` (Pista nocturna).
+  - `global.css` incluye:
+    - `body` con `--color-bg` y la fuente;
+    - `::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal }`;
+    - `::view-transition-new(root)` animando `clip-path: circle(0 → 150vmax at var(--vt-x) var(--vt-y))` en 650 ms (R8.7);
+    - `@media (prefers-reduced-motion: reduce)` que anula animaciones y transiciones.
+  - `toggleTheme` fija `--vt-x` y `--vt-y` en `documentElement` y llama a `document.startViewTransition` si existe y no hay movimiento reducido. Si no, cambia directo (la transición CSS de colores dura 300 ms).
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Storybook.**
+  - `npx storybook@latest init --type react_vite --yes` dentro de `web/`, y borrar `src/stories/`.
+  - `preview.tsx` importa tokens y global, y suma un toolbar global `theme` (light/dark) con un decorator que fija `data-theme` en `document.documentElement`.
+  - `npm --prefix web run build-storybook` → sin errores.
+- [ ] **Step 6: Contraste (R10.4).**
+  - `web/scripts/contrast.mjs` lee `tokens.css`. Para cada tema verifica un contraste de 4.5:1 o más en estos pares:
+    - `text` y `text-muted` sobre `bg` y `surface`;
+    - `price-low|mid|high` sobre su `-bg`;
+    - `on-primary` sobre `primary`.
+  - Agregar el script `"contrast": "node scripts/contrast.mjs"`. Correr `npm --prefix web run contrast` → todo OK. Si algún par falla, ajustar el token (oscurecer o aclarar lo mínimo) y volver a correr.
+- [ ] **Step 7: Stage.** Mensaje: `feat(web): add design tokens, theme switching and storybook`.
+
+---
+
+### Task 13: Design System: componentes base
+
+**Files** (cada uno con `<Name>.tsx`, `.module.css`, `.stories.tsx`; los marcados con * llevan `.test.tsx`), en `web/src/design-system/`:
+- Create: `Button/`*, `SegmentedControl/`*, `ToggleChip/`*, `Badge/`, `Card/`, `Field/`, `Combobox/`*, `EmptyState/`, `index.ts`
+
+**Interfaces:**
+- Produces:
+  - `ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: 'primary' | 'secondary' | 'ghost' | 'icon'; size?: 'sm' | 'md' }`. Por defecto `primary`, `md` y `type="button"`.
+  - `SegmentedControlProps<T extends string> { options: ReadonlyArray<{ value: T; label: string; disabled?: boolean; title?: string }>; value: T; onChange: (value: T) => void; ariaLabel: string; size?: 'sm' | 'md' }`:
+    - `role="radiogroup"`, opciones `role="radio"` con `aria-checked`;
+    - las flechas mueven la selección;
+    - indicador que se desliza con `motion.span` y `layoutId` único por instancia (`useId`).
+  - `ToggleChipProps { checked: boolean; onClick: () => void; role: 'radio' | 'switch'; children: ReactNode }`, con `aria-checked`.
+  - `BadgeProps { tone: 'positive' | 'negative' | 'neutral' | 'warning'; children: ReactNode }`.
+  - `CardProps extends HTMLAttributes<HTMLDivElement> { padding?: 'sm' | 'md' }`.
+  - `FieldProps { label: string; children: ReactNode }`.
+  - `ComboboxProps<T> { label: string; items: readonly T[]; getKey: (item: T) => string; getLabel: (item: T) => string; inputValue: string; onInputChange: (value: string) => void; onSelect: (item: T) => void; isLoading?: boolean; placeholder?: string }`. Sigue el patrón ARIA combobox: `role="combobox"`, `listbox` y `aria-activedescendant`; ArrowUp/ArrowDown, Enter y Escape.
+  - `EmptyStateProps { icon?: ReactNode; title: string; description?: string; action?: ReactNode }`.
+
+- [ ] **Step 1: Tests que fallan.**
+  - `Button` sin props tiene `type="button"`.
+  - `SegmentedControl` con valor `calendar`: ArrowRight → `onChange('chart')`. La opción activa tiene `aria-checked="true"`. Una opción `disabled` no se puede elegir.
+  - `ToggleChip` con `role="switch"` refleja `aria-checked` y al hacer clic llama a `onClick`.
+  - `Combobox` con ítems Madrid y Málaga: ArrowDown ×2 + Enter → `onSelect(Málaga)`; Escape cierra el listbox.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar con tokens, CSS Modules y `clsx`. **Step 4:** correr → PASS.
+- [ ] **Step 5:** una story por componente con sus variantes. Revisarlas en los dos temas con `npm --prefix web run storybook`.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): add base design system components`.
+
+---
+
+### Task 14: Design System: piezas animadas
+
+**Files:**
+- Create: `web/src/design-system/AnimatedPrice/`, `Skeleton/`, `PlaneLoader/` (cada uno con `.tsx`, `.module.css`, `.stories.tsx` y `.test.tsx`)
+- Modify: `web/src/test/setup.ts` (agrega `MotionGlobalConfig.skipAnimations = true` y `@testing-library/jest-dom`), `web/src/design-system/index.ts`
+
+**Interfaces:**
+- Produces:
+  - `AnimatedPriceProps { value: number | null; format: (n: number) => string; fromRatio?: number; className?: string }`.
+    - `fromRatio` vale 1 por defecto.
+    - Al montarse cuenta desde `value × fromRatio` hasta `value`. Si cambia, cuenta desde lo que muestra hasta el valor nuevo.
+    - Usa `animate()` de Motion con `duration: 0.55` y `ease: [0.2, 0.8, 0.2, 1]`.
+    - `null` muestra `—`. Con `useReducedMotion()` pone el valor directo.
+    - Usa números tabulares (R8.2, R8.6).
+  - `SkeletonProps { className?: string }`, con shimmer CSS (R8.1).
+  - `PlaneLoaderProps { label?: string }`.
+    - Por defecto, `label` es `Buscando en todos los proveedores…`; el componente tiene `role="status"`.
+    - Dibuja la ruta SVG `M 30 70 Q 150 -10 270 70` punteada, y un avión sobre `offset-path` del mismo trazado con `offset-rotate: auto`, en bucle de 1.1 s (R8.1).
+
+- [ ] **Step 1: Tests que fallan.**
+  - `render(<AnimatedPrice value={520} format={n => \`US$ ${n}\`} fromRatio={0.6} />)` → muestra `US$ 520`.
+  - `value={null}` → `—`.
+  - `PlaneLoader` → `getByRole('status')` con el texto por defecto.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** correr → PASS.
+- [ ] **Step 5:** stories con un botón que cambia el valor, para ver el conteo; revisar en Storybook.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): add animated price, skeleton and plane loader`.
+
+---
+
+### Task 15: Estructura de la app y búsqueda
+
+**Files:**
+- Create: `web/src/app/useSearchState.ts`, `web/src/app/useDebouncedValue.ts`, `web/src/app/providers.tsx`, `web/src/app/App.module.css`
+- Create: `web/src/features/search/usePlaceSearch.ts`, `PlaceCombobox.tsx`, `SearchBar.tsx`, `SearchBar.module.css`, `SearchBar.test.tsx`
+- Modify: `web/src/app/App.tsx`, `web/src/app/App.test.tsx`
+
+**Interfaces:**
+- Consumes: `parseSearchState`, `serializeSearchState`, `SearchState` (Task 11); `allowedMonths`, `monthLabel` (Task 11); `fetchPlaces` (Task 8); `Combobox`, `Button`, `Field`, `Card`, `EmptyState`, `SegmentedControl` (Task 13); `ThemeToggle`, `useTheme` (Task 12).
+- Produces:
+  - `useSearchState(): [SearchState, (patch: Partial<SearchState>, options?: { history?: 'push' | 'replace' }) => void]`. Lee y escribe `window.location.search` y escucha `popstate`.
+  - `useDebouncedValue<T>(value: T, delayMs: number): T`.
+  - `usePlaceSearch(query: string): { places: Place[]; isLoading: boolean }`. Usa `useQuery` con key `['places', q]`; solo consulta con 2 caracteres o más y debounce de 200 ms.
+  - `PlaceComboboxProps { label: string; selected: Place | null; fallbackCode: string | null; onChange: (place: Place) => void }`. Cada ítem se muestra como `${name} · ${code}`.
+  - `SearchBarProps { from: Place | null; to: Place | null; fromCode: string; toCode: string | null; month: string; today: Date; isSearching: boolean; onSubmit: (next: { from: string; to: string; month: string }) => void }`.
+  - `AppProviders` con `QueryClient` (`staleTime: 5 min`, `retry: 1`, `refetchOnWindowFocus: false`) y `<MotionConfig reducedMotion="user">`.
+  - Header de `App`:
+    - logo `Airly` con un punto final en `--color-primary`;
+    - lugar para `SegmentedControl` `Calendario` / `Gráfico` (`view`);
+    - lugar para `SegmentedControl` chico `US$` / `$` (`currency`);
+    - `ThemeToggle`.
+
+    Debajo, `SearchBar` y la sección `<section aria-label="Vista mensual">`.
+
+- [ ] **Step 1: Tests que fallan.**
+  - `SearchBar`: escribir `mad`, elegir `Madrid · MAD` y hacer clic en `Buscar` → `onSubmit({ from: 'BUE', to: 'MAD', month: '2026-11' })` (fetch de places mockeado, `today` 2026-11-26).
+  - `SearchBar` con destino igual al origen → `Buscar` deshabilitado (Review Focus 5).
+  - `App` sin `to` en la URL → muestra `Elegí un destino para ver el mes` y no llama a `/api/month` (Review Focus 5).
+  - `App`: clic en el `ThemeToggle` → `document.documentElement.dataset.theme` pasa de `light` a `dark`.
+  - `App`: cambiar `Calendario` / `Gráfico` actualiza `view=chart` en `window.location.search` con `replaceState`.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - Usar `push` para cambios de `from`, `to` y `month`; `replace` para `filters`, `view`, `currency` y `day`.
+  - `SearchBar` guarda lo que se escribe hasta tocar `Buscar`. El mes se elige con un `<select>` de `allowedMonths` mostrados con `monthLabel`.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Stage.** Mensaje: `feat(web): add app shell, url search state and search bar`.
+
+---
+
+### Task 16: Calendario y gráfico (`PriceStage`), con animaciones de los días
+
+**Files:**
+- Create: `web/src/features/month-view/PriceStage.tsx`, `PriceStage.module.css`, `DayPrice.tsx`, `DayPrice.module.css`, `useCalendarKeyboard.ts`, `PriceStage.stories.tsx`
+- Test: `PriceStage.test.tsx`
+
+**Interfaces:**
+- Consumes: `monthGrid`, `GridCell`, `dayAriaLabel`, `monthLabel`, `ViewMode` (Task 11); `priceLevel`, `barHeightPercent`, `formatPrice`, `DaySummary`, `LevelThresholds`, `CurrencyCode` (Task 10); `AnimatedPrice`, `Skeleton`, `PlaneLoader` (Task 14).
+- Produces:
+  - `PriceStageProps { month: string; summaries: DaySummary[]; thresholds: LevelThresholds | null; range: { min: number; max: number } | null; cheapestDate: string | null; selectedDate: string | null; view: ViewMode; currency: CurrencyCode; isLoading: boolean; direction: 1 | -1; dataVersion: number; onSelect: (date: string) => void }`. `dataVersion` es el `dataUpdatedAt` de la query y dispara la cascada de entrada.
+  - `useCalendarKeyboard(params: { cells: GridCell[]; summaries: DaySummary[]; selectedDate: string | null; view: ViewMode; onSelect: (date: string) => void }): { getTabIndex: (date: string) => 0 | -1; onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: string) => void; registerRef: (date: string) => (el: HTMLButtonElement | null) => void }`.
+
+- [ ] **Step 1: Tests que fallan** (Motion con `skipAnimations`; `summaries` armados con `makeDay` y `summarizeMonth`):
+  - Marzo 2027 renderiza 31 botones de día. El más barato tiene `aria-label` `Sábado 6 de marzo, US$ 520, el más barato`.
+  - Los días `past` están `disabled`. Un día `error` tiene la etiqueta `Lunes 8 de marzo, no se pudo consultar` (R2.6).
+  - Con el foco en el 6: ArrowRight → `onSelect('2027-03-07')` y foco en el 7; ArrowDown → `'2027-03-13'`; Home → primer día no pasado. Las flechas saltan los días pasados (R10.4).
+  - Con `view='chart'` quedan los mismos 31 botones con las mismas etiquetas (R2.4, R8.3).
+  - Con `isLoading` se ve `role="status"` `Buscando en todos los proveedores…` (R8.1).
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.** La pieza clave es que cada día es **un solo `motion.button` con key = fecha** en los dos modos.
+  - **Calendario:** contenedor CSS grid de 7 columnas; cada día ubicado con `gridColumnStart: column + 1` y `gridRowStart: row + 1`.
+  - **Gráfico:** contenedor flex alineado abajo; cada día con `height: ${barHeightPercent}%`.
+  - **Morph (R8.3):** `layout` con `transition.layout = { duration: 0.6, ease: [0.2, 0.8, 0.2, 1], delay: dayIndex × 0.012 }`. Número y precio se desvanecen en modo gráfico.
+  - **Encabezados:** `L M M J V S D` se desvanece en gráfico; el eje con días 1, 6, 11, 16, 21, 26 y 31 aparece.
+  - **Cascada (R8.2):** cuando cambia `dataVersion`, cada día entra de `{ opacity: 0, y: 10, scale: 0.85 }` con `delay = (column + row) × 0.045` y `AnimatedPrice fromRatio={0.6}`. Los cambios de filtro usan el `AnimatedPrice` sin `fromRatio` (R8.6).
+  - **Mes nuevo (R8.5):** `AnimatePresence mode="popLayout" custom={direction}` sobre un contenedor con key = mes; entra desde `x: direction × 36` con opacidad 0, en 0.35 s.
+  - **Carga (R8.1):** con `isLoading`, un `Skeleton` por celda y `PlaneLoader` encima.
+  - **Clases** por `priceLevel` (`low`, `mid`, `high`) y por estado:
+    - `none`: opacidad .45;
+    - `past`: deshabilitado;
+    - `error`: muestra `!`;
+    - `selected`: `--ring-selected`;
+    - `cheapest`: `★`.
+  - **Contenedor:** `role="group"` con `aria-label` `Precios de <monthLabel>`. Es un refinamiento de design §6: `role="grid"` exige filas, y las filas romperían el morph. La navegación con flechas usa tabindex móvil (un solo día con `tabIndex` 0).
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5: Revisar en Storybook.** La story `PriceStage` tiene controles para `view`, `isLoading` y mes. Comprobar el morph, la cascada, el deslizamiento de mes y la carga en los dos temas.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): add animated calendar/chart price stage`.
+
+---
+
+### Task 17: Panel del día y fila de vuelo
+
+**Files:**
+- Create: `web/src/features/month-view/DayPanel.tsx`, `DayPanel.module.css`, `FlightRow.tsx`, `FlightRow.module.css`, `DayPanel.stories.tsx`
+- Test: `DayPanel.test.tsx`
+
+**Interfaces:**
+- Consumes: `DaySummary`, `formatPrice`, `CurrencyCode` (Task 10); `estimateBaggage`, `BaggageStatus` (Task 9); `formatSchedule`, `formatDuration`, `formatStops`, `airlinesLabel`, `formatDayTitle` (Task 11); `Badge`, `EmptyState`, `Button`, `Card` (Task 13).
+- Produces:
+  - `DayPanelProps { summary: DaySummary | null; toPrice: (flight: Flight) => number; currency: CurrencyCode }`.
+  - `FlightRowProps { flight: Flight; price: string; baggage: BaggageStatus }`.
+
+- [ ] **Step 1: Tests que fallan.**
+  - Con 3 vuelos: título `Sábado 6 de marzo`, subtítulo `3 opciones · más barato primero`, y la primera fila con el precio mínimo (R4.1).
+  - Una fila muestra `LATAM`, `06:10 → 06:30 +1 · 19h 20m · 1 escala · GRU` y `US$ 520` (R4.2).
+  - Badges según la valija:
+    - `included` → `Valija incluida · est.`;
+    - `notIncluded` → `Sin valija · est.`;
+    - `unknown` → `Valija: sin dato · est.` (R5.2).
+  - Con `selfTransfer: true` aparece `Autotransferencia`.
+  - El link `Ver ofertas ↗` tiene `href` igual a `bookingUrl`, `target="_blank"` y `rel="noopener noreferrer"` (R4.3).
+  - Estado `none` → `No hay vuelos con estos filtros este día.` y `Probá con otro día o sacá un filtro.` (R4.4). Estado `error` → `No se pudo consultar este día.`. `summary` null → `Elegí un día del calendario`.
+  - Con 13 vuelos se ven 10 y un botón `Ver más (3)` que muestra el resto.
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3: Implementar.**
+  - **Panel (R8.4):** `AnimatePresence mode="wait"` con key = fecha; entra de `{ x: 18, opacity: 0 }`.
+  - **Filas:** `staggerChildren: 0.07` y `delayChildren: 0.08`.
+  - **Tonos de `Badge`:** `positive`, `negative`, `neutral` y `warning` para la autotransferencia.
+- [ ] **Step 4:** correr → PASS.
+- [ ] **Step 5:** story con los casos (vuelos, vacío, error, 13 vuelos); revisar el deslizamiento y la cascada de filas en Storybook.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): add day panel with flight rows and booking links`.
+
+---
+
+### Task 18: Vista mensual conectada: datos, filtros, navegación y moneda
+
+**Files:**
+- Create: `web/src/features/month-view/useMonthFlights.ts`, `useFx.ts`, `useMonthSummary.ts`
+- Create: `FiltersBar.tsx`, `FiltersBar.module.css`, `MonthNavigator.tsx`, `FreshnessNote.tsx`, `FxNote.tsx`, `MonthView.tsx`, `MonthView.module.css`
+- Test: `useMonthSummary.test.ts`, `FiltersBar.test.tsx`, `MonthView.test.tsx`
+- Modify: `web/src/app/App.tsx` (renderiza `MonthView` y conecta el `US$`/`$` del header a `useFx`), `web/src/app/App.test.tsx`
+
+**Interfaces:**
+- Consumes: `fetchMonth`, `fetchFx`, `ApiError` (Task 8); `summarizeMonth`, `cheapestDay`, `oldestFetchedAt`, `priceIn`, `levelThresholds`, `FxRates` (Task 10); `formatFreshness`, `isAllowedMonth`, `shiftMonth`, `monthLabel`, `SearchState` (Task 11); `PriceStage` (Task 16); `DayPanel` (Task 17); componentes de las Tasks 13 y 14.
+- Produces:
+  - `useMonthFlights(params: { from: string; to: string | null; month: string }): { query: UseQueryResult<MonthResponse, ApiError>; refresh: () => Promise<void>; isRefreshing: boolean }`. Key `['month', from, to, month]`; solo consulta si `to` existe y es distinto de `from`; sin `placeholderData`. `refresh` hace `fetchMonth({ …, refresh: true })` y `setQueryData`.
+  - `useFx(enabled: boolean): { rates: FxRates | null; updatedAt: string | null; isUnavailable: boolean }`, con `staleTime` de 1 h.
+  - `useMonthSummary(input: { data: MonthResponse | undefined; filters: FlightFilters; currency: CurrencyCode; rates: FxRates | null }): { summaries: DaySummary[]; thresholds: LevelThresholds | null; cheapest: DaySummary | null; range: { min: number; max: number } | null; toPrice: (flight: Flight) => number }`.
+  - `FiltersBarProps { filters: FlightFilters; onChange: (filters: FlightFilters) => void }`. Contiene:
+    - un grupo `role="radiogroup"` `aria-label="Escalas"` con `Directo` y `Hasta 1 escala`;
+    - un `ToggleChip` `role="switch"` `🧳 Valija incluida (est.)`.
+  - `MonthNavigatorProps { month: string; today: Date; onChange: (month: string, direction: 1 | -1) => void }`. Las flechas se deshabilitan en los extremos de `allowedMonths`.
+  - `FreshnessNoteProps { fetchedAt: string | null; stale: boolean; isRefreshing: boolean; onRefresh: () => void }`.
+    - Normal: `Precios de hace 2 h · Actualizar`.
+    - Con `stale`, agrega `Google bloqueó la búsqueda; mostrando precios guardados`.
+  - `FxNoteProps { tarjeta: number; oficial: number; updatedAt: string }`. Muestra `Cotización: dólar tarjeta $ 1.550 · oficial $ 1.190 (cabotaje) · 26/11 14:30` (R6.3).
+  - `MonthViewProps { state: SearchState; onStateChange: (patch: Partial<SearchState>) => void; rates: FxRates | null; today: Date }`.
+    - Layout de dos columnas `1.35fr 1fr`: `FiltersBar` arriba, `MonthNavigator` + `PriceStage` + `FreshnessNote` a la izquierda, `DayPanel` a la derecha.
+    - Early returns, en orden:
+      - sin destino → `EmptyState` `Elegí un destino para ver el mes`;
+      - `PROVIDER_BLOCKED` → `EmptyState` `Google pidió verificación y bloqueó la búsqueda` con descripción `Esperá unos minutos y probá de nuevo.` y botón `Reintentar`;
+      - otro error → `No pudimos traer los precios` con `Reintentar`.
+    - La carga se resuelve con `PriceStage isLoading`.
+    - Día elegido = `state.day ?? cheapest?.date ?? null` (R4.5).
+    - Sin día elegible → aviso `No quedan días para consultar en este mes. Probá con el siguiente.`.
+    - El `$` del header se deshabilita con `title="No pudimos obtener la cotización del dólar"` cuando `useFx` da `isUnavailable` (R6.4).
+
+- [ ] **Step 1: Tests que fallan.** `MonthView.test.tsx` y `App.test.tsx` usan `fetch` mockeado con `makeMonth` y `makeFx`, y un `QueryClient` nuevo por test. El mes de prueba es `2027-03` con:
+  - el 6 con solo LATAM con escala (US$ 520, `LA`);
+  - el 9 con solo un directo de Aerolíneas (US$ 612, `AR`);
+  - el 12 con solo `FO` y `ZZ`.
+
+  Tests:
+  - `selects cheapest day by default`: el panel muestra `Sábado 6 de marzo` (R4.5).
+  - `toggling Directo recalculates without refetch`:
+    - el botón del 6 pasa a `Sábado 6 de marzo, sin vuelos con estos filtros`;
+    - el panel pasa a `Martes 9 de marzo`;
+    - `fetch` de `/api/month` se llamó una sola vez (R3.4).
+  - `bag filter hides notIncluded and unknown`: con el switch prendido, el botón del 12 queda `sin vuelos con estos filtros` (R3.3, R5.3).
+  - `ARS converts with tarjeta and shows fx note`: con `$` activo se ve `$ 806.000` y el texto de `FxNote` (R6.2, R6.3).
+  - `fx unavailable disables pesos` (en `App.test.tsx`): `/api/fx/usd-ars` responde 503 → la opción `$` está deshabilitada y tiene el `title` esperado (R6.4).
+  - `freshness note refreshes`: se ve `Precios de hace 2 h · Actualizar`; al hacer clic en `Actualizar` se llama a `/api/month?…&refresh=true` (R2.8).
+  - `blocked shows message and retry`: un 503 `PROVIDER_BLOCKED` muestra el mensaje de bloqueo (R9.1).
+  - `only past days shows next-month hint`: Review Focus 1.
+  - `month switch never shows stale data`: el mes A responde tarde y el B rápido; después de cambiar a B y de que llegue A, solo se ven datos de B (Review Focus 4).
+  - `FiltersBar`: con `Directo` llama a `onChange({ stops: 'direct', bagIncluded: false })`; el switch de valija cambia `bagIncluded`.
+  - `useMonthSummary`: en ARS los `thresholds` se calculan sobre los precios convertidos.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** correr → PASS.
+- [ ] **Step 5: Verificar en el navegador.** Con `npm run dev` y `?from=BUE&to=MAD&month=<mes siguiente>`, comparar con la demo `.superpowers/brainstorm/*/content/animaciones.html`: R8.1, R8.2, R8.3, R8.4, R8.5 y R8.6 con datos reales.
+- [ ] **Step 6: Stage.** Mensaje: `feat(web): wire month view with data, filters, navigation and currency`.
+
+---
+
+### Task 19: Verificación integral
+
+**Files:**
+- Modify: `README.md` (scripts `storybook` y `contrast`; nota sobre el bloqueo de Google y `refresh`), y lo que salga de la verificación.
+
+- [ ] **Step 1: Chequeos automáticos.** `npm test` → todo en verde. Además:
+  - `npm run lint` → sin errores;
+  - `npx --prefix web tsc --noEmit -p web/tsconfig.app.json` → sin errores;
+  - `npm --prefix web run contrast` → OK.
+- [ ] **Step 2:** `uv --directory api run pytest -m live -v` → PASS.
+- [ ] **Step 3: Recorrido completo en el navegador.** Con `npm run dev`, abrir `http://localhost:5173/?from=BUE&to=MAD&month=<mes siguiente>` y revisar:
+  - búsqueda con avión y cascada;
+  - el día más barato elegido solo;
+  - `Directo` y `Valija` cambian precios al instante, con un único `GET /api/month` en la pestaña Network;
+  - `Calendario` ↔ `Gráfico` con morph;
+  - el panel y `Ver ofertas ↗`, que abre la página de booking de Google Flights en otra pestaña;
+  - flechas del mes con deslizamiento;
+  - `US$`/`$` con la nota de cotización;
+  - ☾ con revelado circular, y el tema se mantiene al recargar;
+  - Atrás y Adelante del navegador restauran la búsqueda;
+  - navegación con teclado;
+  - con "Reducir movimiento" de macOS activado, no hay animaciones;
+  - ventana de 1024 px sin scroll horizontal.
+- [ ] **Step 4:** capturas de pantalla de la vista mensual en claro y oscuro (sirven para un PR futuro).
+- [ ] **Step 5: Stage.** Mensaje: `docs: document setup, scripts and verification`. Si el usuario lo pide, hacer los commits atómicos en el orden de las tareas, con los mensajes sugeridos.

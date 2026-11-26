@@ -1,0 +1,91 @@
+# Airly v1: requisitos
+
+> Spec-Driven Development. Orden: `requirements.md` (este archivo) → `design.md` → `tasks.md`.
+> Fecha: 2026-11-26. Estado: aprobado (2026-11-26).
+
+## Contexto
+
+Airly es una herramienta personal para encontrar el día más barato de un mes para volar **solo ida** entre dos ciudades. La usa una sola persona, en su computadora, sin cuentas. El éxito es: elegir ruta y mes, ver de un vistazo qué día conviene con los filtros de escalas y valija, y llegar en un clic a dónde comprar ese vuelo.
+
+Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno tiene un ID para trazarlo en el diseño y en las tareas.
+
+## R1. Búsqueda
+
+- **R1.1** EL SISTEMA DEBE permitir elegir origen, destino y mes, con origen y destino por ciudad (todos sus aeropuertos) o por aeropuerto puntual.
+- **R1.2** CUANDO el usuario elige una ciudad con varios aeropuertos (por ejemplo Buenos Aires: EZE y AEP), EL SISTEMA DEBE buscar en todos ellos a la vez.
+- **R1.3** EL SISTEMA DEBE buscar solo ida, para 1 adulto, en clase turista.
+- **R1.4** EL SISTEMA DEBE permitir elegir meses desde el actual hasta 11 meses hacia adelante.
+- **R1.5** CUANDO el mes elegido es el actual, EL SISTEMA DEBE mostrar deshabilitados los días ya pasados y no consultarlos.
+- **R1.6** EL SISTEMA DEBE abrir por defecto con origen Buenos Aires (EZE + AEP).
+
+## R2. Vista mensual
+
+- **R2.1** EL SISTEMA DEBE mostrar un calendario del mes, con semanas de lunes a domingo, y en cada día el precio más bajo que cumple los filtros activos.
+- **R2.2** EL SISTEMA DEBE colorear cada día como barato, medio o caro según su precio relativo al resto de los días del mes con los mismos filtros, y marcar con ★ el día más barato.
+- **R2.3** EL SISTEMA DEBE ofrecer un control **Calendario / Gráfico** que cambia entre la grilla y un gráfico de barras (una barra por día, altura proporcional al precio).
+- **R2.4** CUANDO el usuario cambia entre Calendario y Gráfico, EL SISTEMA DEBE mantener el día elegido, los filtros y el panel del día.
+- **R2.5** CUANDO un día no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrarlo apagado y sin precio.
+- **R2.6** CUANDO la consulta de un día falla, EL SISTEMA DEBE mostrar ese día como "no se pudo consultar" sin romper el resto del mes.
+- **R2.7** EL SISTEMA DEBE permitir pasar al mes anterior o siguiente con flechas, dentro del rango de R1.4.
+- **R2.8** EL SISTEMA DEBE indicar la antigüedad de los precios mostrados ("precios de hace 2 h") y permitir actualizarlos a pedido.
+
+## R3. Filtros
+
+- **R3.1** EL SISTEMA DEBE ofrecer un filtro de escalas con dos opciones excluyentes: **Directo** y **Hasta 1 escala** (esta última por defecto).
+- **R3.2** EL SISTEMA NO DEBE mostrar nunca vuelos con 2 o más escalas.
+- **R3.3** EL SISTEMA DEBE ofrecer un filtro **Valija incluida (est.)** que se prende o apaga. Prendido, solo cuentan los vuelos con valija facturada estimada como incluida.
+- **R3.4** CUANDO el usuario cambia un filtro, EL SISTEMA DEBE recalcular precios, colores y panel sin volver a consultar a la fuente de datos.
+
+## R4. Panel del día
+
+- **R4.1** CUANDO el usuario elige un día, EL SISTEMA DEBE mostrar a la derecha los vuelos de ese día que cumplen los filtros, del más barato al más caro.
+- **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), etiqueta de valija estimada y precio.
+- **R4.3** Cada vuelo DEBE tener un botón **Ver ofertas ↗** que abre, en una pestaña nueva, la página de ese vuelo en Google Flights con la lista de proveedores que lo venden.
+- **R4.4** CUANDO el día elegido no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrar un estado vacío que lo explique y sugiera cambiar día o filtros.
+- **R4.5** Al cargar un mes, EL SISTEMA DEBE dejar elegido el día más barato.
+
+## R5. Valija estimada
+
+- **R5.1** EL SISTEMA DEBE estimar si la tarifa más barata de cada vuelo incluye valija facturada, a partir de una tabla de políticas por aerolínea y tipo de vuelo (nacional, regional, intercontinental).
+- **R5.2** EL SISTEMA DEBE mostrar siempre la valija como estimada ("est."), con tres estados: incluida, no incluida, sin dato.
+- **R5.3** CUANDO no hay dato de política para una aerolínea, EL SISTEMA DEBE tratar el vuelo como "sin dato", y el filtro Valija incluida DEBE excluirlo.
+- **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar el estado más restrictivo de sus tramos.
+
+## R6. Moneda
+
+- **R6.1** EL SISTEMA DEBE mostrar los precios en dólares (US$) por defecto.
+- **R6.2** EL SISTEMA DEBE ofrecer un botón chico **US$ / $** que pasa todos los precios a pesos argentinos con la cotización del día: **dólar tarjeta** para vuelos internacionales y **dólar oficial** para vuelos de cabotaje (origen y destino en Argentina), que se venden en pesos sin la percepción del 30 %.
+- **R6.3** CUANDO los precios están en pesos, EL SISTEMA DEBE mostrar qué cotización se usó y de qué fecha.
+- **R6.4** CUANDO la cotización no está disponible, EL SISTEMA DEBE deshabilitar el botón de pesos y explicar por qué.
+
+## R7. Tema
+
+- **R7.1** EL SISTEMA DEBE tener un modo claro (Cielo) y un modo oscuro (Pista nocturna), y un botón para cambiar entre ellos.
+- **R7.2** La primera vez, EL SISTEMA DEBE usar el tema del sistema operativo. Después, DEBE recordar el último tema elegido.
+
+## R8. Animaciones
+
+- **R8.1** Búsqueda: mientras se consultan precios, un avión recorre una ruta punteada y las celdas muestran un esqueleto que brilla.
+- **R8.2** Resultados: las celdas aparecen en cascada en diagonal y cada precio cuenta hasta su valor.
+- **R8.3** Calendario ↔ Gráfico: cada celda se transforma en su barra, y viceversa.
+- **R8.4** Panel del día: entra deslizándose desde la derecha y los vuelos aparecen uno tras otro.
+- **R8.5** Cambio de mes: el mes nuevo entra deslizándose desde el lado de la flecha tocada.
+- **R8.6** Filtros: los precios cambian contando, las barras cambian de altura y los días sin vuelos se apagan con transición.
+- **R8.7** Tema: el tema nuevo se revela en un círculo que se expande desde el botón.
+- **R8.8** CUANDO el sistema operativo tiene activado "reducir movimiento", EL SISTEMA DEBE mostrar los cambios sin animación.
+
+## R9. Errores y límites de la fuente
+
+- **R9.1** CUANDO la fuente de datos bloquea la consulta (por ejemplo, la verificación anti-bots de Google), EL SISTEMA DEBE avisarlo con un mensaje claro y seguir mostrando lo que haya guardado.
+- **R9.2** EL SISTEMA DEBE guardar los resultados de cada día consultado durante 6 horas y reusarlos en vez de volver a consultar.
+
+## R10. Plataforma
+
+- **R10.1** EL SISTEMA DEBE correr completo en la computadora del usuario (macOS), y arrancar con un solo comando.
+- **R10.2** EL SISTEMA DEBE estar pensado para pantallas de escritorio de 1024 px de ancho o más.
+- **R10.3** La interfaz DEBE estar en español.
+- **R10.4** EL SISTEMA DEBE poder navegarse con teclado (flechas para moverse por el calendario, Enter para elegir) y cumplir contraste WCAG AA en los dos temas.
+
+## Fuera de alcance (v1)
+
+Ida y vuelta, multi-ciudad, más de un pasajero, otras clases de cabina, comprar dentro de la app, alertas de precio, historial o rutas guardadas, más de un usuario, publicar en internet, versión para celular.
