@@ -61,6 +61,13 @@ describe('dayPanel', () => {
     })
   })
 
+  it('falls back to the status when a fee has no label', () => {
+    expect(baggageBadge({ kind: 'fee', usd: 70 }, 'notIncluded', true, null)).toEqual({
+      tone: 'negative',
+      label: 'Sin valija · est.',
+    })
+  })
+
   it('classifies what the panel should render', () => {
     expect(dayPanelKind(null)).toBe('idle')
     expect(dayPanelKind(summary('past'))).toBe('idle')

@@ -41,7 +41,7 @@ const PanelDemo = ({ flightCount, state, hasSelection }: PanelDemoProps): React.
   return (
     <MotionConfig reducedMotion="user">
       <div style={{ maxWidth: 360 }}>
-        <DayPanel summary={summary} toPrice={(flight) => flight.price} currency="USD" />
+        <DayPanel summary={summary} withBag={false} currency="USD" rates={null} />
         <Button
           variant="secondary"
           size="sm"

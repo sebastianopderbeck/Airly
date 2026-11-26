@@ -23,8 +23,10 @@ const summaryOf = (flights: Flight[], state: DaySummary['state'] = 'ok'): DaySum
 const flightsOf = (count: number): Flight[] =>
   Array.from({ length: count }, (_, index) => makeFlight({ id: `F${index}`, price: 520 + index * 10 }))
 
+const RATES = { tarjeta: 1550, oficial: 1190 }
+
 const renderPanel = (overrides: Partial<DayPanelProps> = {}) =>
-  render(<DayPanel summary={summaryOf(flightsOf(3))} toPrice={(flight) => flight.price} currency="USD" {...overrides} />)
+  render(<DayPanel summary={summaryOf(flightsOf(3))} withBag={false} currency="USD" rates={null} {...overrides} />)
 
 const airline = (code: string, name: string): Flight['legs'][number] => ({
   airline: { code, name },
@@ -65,15 +67,49 @@ describe('DayPanel', () => {
 
   it('shows the fee with the filter off and the total with it on', () => {
     const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
-    const toFee = () => 70
     const { unmount } = render(
-      <DayPanel summary={summaryOf([american])} toPrice={() => 520} toFee={toFee} withBag={false} currency="USD" />,
+      <DayPanel summary={summaryOf([american])} withBag={false} currency="USD" rates={null} />,
     )
     expect(screen.getByText('Valija +US$ 70 · est.')).toBeInTheDocument()
+    expect(screen.getByText('US$ 520')).toBeInTheDocument()
     unmount()
-    render(<DayPanel summary={summaryOf([american])} toPrice={() => 590} toFee={toFee} withBag currency="USD" />)
+    render(<DayPanel summary={summaryOf([american])} withBag currency="USD" rates={null} />)
     expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
     expect(screen.getByText('US$ 590')).toBeInTheDocument()
+  })
+
+  it('shows the bag fee in pesos', () => {
+    const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
+    renderPanel({ summary: summaryOf([american]), withBag: true, currency: 'ARS', rates: RATES })
+    expect(screen.getByText('Incluye valija (+$ 108.500) · est.')).toBeInTheDocument()
+    expect(screen.getByText('$ 914.500')).toBeInTheDocument()
+  })
+
+  it('lists flights without bag data under their own heading when the filter is on', () => {
+    const unlisted = makeFlight({ id: 'zz', price: 400, legs: [airline('ZZ', 'Otra')] })
+    const summary = { ...summaryOf([], 'none'), unpricedFlights: [unlisted] }
+    renderPanel({ summary, withBag: true })
+    expect(screen.getByText('No hay vuelos con estos filtros este día.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sin dato de valija' })).toBeInTheDocument()
+    const [row] = screen.getAllByRole('listitem')
+    expect(within(row as HTMLElement).getByText('US$ 400')).toBeInTheDocument()
+    expect(within(row as HTMLElement).getByText('Valija: sin dato · est.')).toBeInTheDocument()
+    expect(within(row as HTMLElement).getByRole('link', { name: 'Ver ofertas ↗' })).toBeInTheDocument()
+  })
+
+  it('shows the unpriced section below the priced flights', () => {
+    const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
+    const unlisted = makeFlight({ id: 'zz', price: 400, legs: [airline('ZZ', 'Otra')] })
+    const summary = { ...summaryOf([american]), unpricedFlights: [unlisted] }
+    renderPanel({ summary, withBag: true })
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Sin dato de valija' })).toBeInTheDocument()
+  })
+
+  it('hides the unpriced section with the filter off', () => {
+    const unlisted = makeFlight({ id: 'zz', legs: [airline('ZZ', 'Otra')] })
+    renderPanel({ summary: { ...summaryOf([makeFlight()]), unpricedFlights: [unlisted] } })
+    expect(screen.queryByRole('heading', { name: 'Sin dato de valija' })).not.toBeInTheDocument()
   })
 
   it('estimates baggage per flight from its airlines', () => {
@@ -119,10 +155,5 @@ describe('DayPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver más (3)' }))
     expect(screen.getAllByRole('listitem')).toHaveLength(13)
     expect(screen.queryByRole('button', { name: /Ver más/ })).not.toBeInTheDocument()
-  })
-
-  it('prices rows with the injected function', () => {
-    renderPanel({ summary: summaryOf([makeFlight()]), toPrice: () => 800_000, currency: 'ARS' })
-    expect(screen.getByText('$ 800.000')).toBeInTheDocument()
   })
 })

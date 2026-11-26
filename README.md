@@ -67,7 +67,13 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
 
 ## Limitaciones conocidas
 
-- La valija facturada es una **estimación** ("est."), hecha con una tabla de políticas por aerolínea (`web/src/domain/baggagePolicy.ts`). Las aerolíneas sin dato quedan como "sin dato", y el filtro **Valija incluida (est.)** las excluye. Hoy la tabla tiene pocas aerolíneas y ninguna incluye valija en su tarifa más barata, así que en rutas como Buenos Aires → Madrid ese filtro deja el mes sin vuelos.
+- La valija facturada es una **estimación** ("est."), no un dato de la aerolínea. Se arma con dos tablas en `web/src/domain/`, cada fila con su fuente y la fecha en que se consultó:
+  - `baggagePolicy.ts` dice si la tarifa más barata incluye valija, según aerolínea y tipo de ruta (cabotaje, regional o intercontinental).
+  - `bagFees.ts` guarda lo que cuesta agregar una valija despachada, en dólares.
+- Se asume que la valija **no está incluida salvo dato** que diga lo contrario. La aerolínea que cuenta es la del **primer tramo** del vuelo.
+- Con **🧳 Precio con valija (est.)** prendido, cada vuelo muestra su tarifa más la valija ("Incluye valija (+US$ 70) · est."). El cálculo se hace en el navegador y no pide nada nuevo a la API. En pesos, la valija se convierte con la misma cotización que la tarifa.
+- Si no hay tarifa de valija para la aerolínea y la ruta, ese vuelo no tiene precio con valija. No se suma ni se inventa un monto: queda fuera del calendario y aparece en el panel del día, bajo **Sin dato de valija**, con su tarifa sin valija y la etiqueta "Valija: sin dato · est.". Un día con todos los vuelos sin dato se ve sin precio.
+- Hoy las tablas tienen pocas aerolíneas (JetSMART en cabotaje, American y Delta en rutas intercontinentales), así que en rutas como Buenos Aires → Madrid casi todos los vuelos quedan en **Sin dato de valija**. Las tarifas cambian: revisá la fuente antes de confiar en el monto.
 - El precio puede cambiar al entrar a Google Flights o al proveedor. Por eso cada mes muestra la antigüedad de sus precios.
 - En pesos, la conversión usa el dólar tarjeta para vuelos internacionales y el dólar oficial para cabotaje. El calendario abrevia en millones los montos desde $ 1.000.000 (por ejemplo `$ 1,18 M`). El panel del día y la etiqueta accesible de cada día muestran el monto completo.
 

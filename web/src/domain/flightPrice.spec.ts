@@ -1,6 +1,6 @@
 import type { Flight } from '../api/types'
 import { makeFlight } from '../test/fixtures'
-import { bagFeeIn, displayPrice } from './flightPrice'
+import { displayPrice } from './flightPrice'
 
 const RATES = { tarjeta: 1550, oficial: 1190 }
 
@@ -28,16 +28,5 @@ describe('displayPrice', () => {
 
   it('converts price plus fee with the same rate', () => {
     expect(displayPrice(feeFlight, { currency: 'ARS', rates: RATES, withBag: true })).toBe(914500)
-  })
-})
-
-describe('bagFeeIn', () => {
-  it('converts the fee with the flight rate', () => {
-    expect(bagFeeIn(feeFlight, { currency: 'ARS', rates: RATES, withBag: true })).toBe(108500)
-    expect(bagFeeIn(feeFlight, { currency: 'USD', rates: RATES, withBag: false })).toBe(70)
-  })
-
-  it('is null when the cost is not a fee', () => {
-    expect(bagFeeIn(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBeNull()
   })
 })

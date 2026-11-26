@@ -67,6 +67,24 @@ const unknownAirline = makeFlight({
   layovers: [{ airport: 'LIS', durationMinutes: 270 }],
 })
 
+const americanBagDay = makeFlight({
+  id: 'AA-2027-03-06',
+  price: 520,
+  legs: [leg('AA', 'American', 'EZE', 'MAD', '2027-03-06T06:10:00', '2027-03-07T06:30:00')],
+})
+
+const noBagDataDay = makeFlight({
+  id: 'ZZ-2027-03-09',
+  price: 400,
+  legs: [leg('ZZ', 'Zeta Air', 'EZE', 'MAD', '2027-03-09T10:00:00', '2027-03-10T08:00:00')],
+})
+
+const bagMonth = (): MonthResponse =>
+  makeMonth({
+    month: '2027-03',
+    days: [marchDay(6, [americanBagDay], hoursAgo(1)), marchDay(9, [noBagDataDay], hoursAgo(1))],
+  })
+
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * HOUR_MS).toISOString()
 
 const marchDay = (day: number, flights: Flight[], fetchedAt: string): DayResult =>
@@ -214,6 +232,25 @@ describe('MonthView', () => {
     expect(
       screen.getByRole('button', { name: 'Viernes 12 de marzo, sin vuelos con estos filtros' }),
     ).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
+  })
+
+  it('prices the month with the bag and shows the flights without data in the panel', async () => {
+    const { fetchMock } = renderMonthView({ month: () => jsonResponse(bagMonth()) })
+    expect(
+      await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 400, el más barato' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
+    expect(
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Martes 9 de marzo, sin vuelos con estos filtros' })).toBeInTheDocument()
+    expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Martes 9 de marzo, sin vuelos con estos filtros' }))
+    expect(await screen.findByRole('heading', { name: 'Sin dato de valija' })).toBeInTheDocument()
+    expect(screen.getByText('US$ 400')).toBeInTheDocument()
+    expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 

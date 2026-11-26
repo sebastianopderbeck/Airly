@@ -1,13 +1,10 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Variants } from 'motion/react'
-import type { Flight } from '../../api/types'
 import { Button, Card, EmptyState } from '../../design-system'
-import { bagCost } from '../../domain/bagCost'
-import { estimateBaggage } from '../../domain/baggageEstimate'
-import type { CurrencyCode } from '../../domain/currency'
-import { formatPrice } from '../../domain/currency'
-import { baggageBadge, dayPanelKind, hiddenFlightCount, optionsSubtitle, visibleFlights } from '../../domain/dayPanel'
+import type { CurrencyCode, FxRates } from '../../domain/currency'
+import { dayPanelKind, hiddenFlightCount, optionsSubtitle, visibleFlights } from '../../domain/dayPanel'
+import { flightRowView, unpricedRowView } from '../../domain/flightRowView'
 import { formatDayTitle } from '../../domain/flightText'
 import type { DaySummary } from '../../domain/monthPrices'
 import styles from './DayPanel.module.css'
@@ -15,10 +12,9 @@ import FlightRow from './FlightRow'
 
 export interface DayPanelProps {
   summary: DaySummary | null
-  toPrice: (flight: Flight) => number | null
-  toFee?: (flight: Flight) => number | null
-  withBag?: boolean
+  withBag: boolean
   currency: CurrencyCode
+  rates: FxRates | null
 }
 
 const PANEL_SECONDS = 0.4
@@ -39,9 +35,7 @@ const LIST_VARIANTS: Variants = {
   shown: { transition: { staggerChildren: ROW_STAGGER_SECONDS, delayChildren: ROW_DELAY_SECONDS } },
 }
 
-const NO_FEE = (): null => null
-
-const DayPanelBody = ({ summary, toPrice, toFee = NO_FEE, withBag = false, currency }: DayPanelProps): React.JSX.Element => {
+const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): React.JSX.Element => {
   const [isExpanded, setIsExpanded] = useState(false)
   const kind = dayPanelKind(summary)
 
@@ -50,6 +44,20 @@ const DayPanelBody = ({ summary, toPrice, toFee = NO_FEE, withBag = false, curre
   }
 
   const title = formatDayTitle(summary.date)
+
+  const options = { currency, rates, withBag }
+  const unpricedRows = withBag ? summary.unpricedFlights.map((flight) => ({ flight, ...unpricedRowView(flight, options) })) : []
+  const unpricedSection =
+    unpricedRows.length > 0 ? (
+      <section>
+        <h5 className={styles['unpriced-title']}>Sin dato de valija</h5>
+        <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
+          {unpricedRows.map(({ flight, price, badge }) => (
+            <FlightRow key={flight.id} flight={flight} price={price} badge={badge} />
+          ))}
+        </motion.ul>
+      </section>
+    ) : null
 
   if (kind === 'none') {
     return (
@@ -60,6 +68,7 @@ const DayPanelBody = ({ summary, toPrice, toFee = NO_FEE, withBag = false, curre
           title="No hay vuelos con estos filtros este día."
           description="Probá con otro día o sacá un filtro."
         />
+        {unpricedSection}
       </>
     )
   }
@@ -73,14 +82,10 @@ const DayPanelBody = ({ summary, toPrice, toFee = NO_FEE, withBag = false, curre
     )
   }
 
-  const rows = visibleFlights(summary.flights, isExpanded).flatMap((flight) => {
-    const amount = toPrice(flight)
-    if (amount === null) return []
-    const fee = toFee(flight)
-    const feeLabel = fee === null ? null : formatPrice(fee, currency)
-    const badge = baggageBadge(bagCost(flight), estimateBaggage(flight), withBag, feeLabel)
-    return [{ flight, price: formatPrice(amount, currency), badge }]
-  })
+  const rows = visibleFlights(summary.flights, isExpanded).map((flight) => ({
+    flight,
+    ...flightRowView(flight, options),
+  }))
   const hiddenCount = hiddenFlightCount(summary.flights.length, isExpanded)
 
   return (
@@ -97,11 +102,12 @@ const DayPanelBody = ({ summary, toPrice, toFee = NO_FEE, withBag = false, curre
           {`Ver más (${hiddenCount})`}
         </Button>
       ) : null}
+      {unpricedSection}
     </>
   )
 }
 
-const DayPanel = ({ summary, toPrice, toFee, withBag, currency }: DayPanelProps): React.JSX.Element => (
+const DayPanel = ({ summary, withBag, currency, rates }: DayPanelProps): React.JSX.Element => (
   <Card className={styles['panel']}>
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
@@ -111,7 +117,7 @@ const DayPanel = ({ summary, toPrice, toFee, withBag, currency }: DayPanelProps)
         animate="shown"
         exit="leaving"
       >
-        <DayPanelBody summary={summary} toPrice={toPrice} toFee={toFee} withBag={withBag} currency={currency} />
+        <DayPanelBody summary={summary} withBag={withBag} currency={currency} rates={rates} />
       </motion.div>
     </AnimatePresence>
   </Card>
