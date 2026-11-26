@@ -1,0 +1,18 @@
+[project]
+name = "airly-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "flights>=0.11.1,<0.12",
+    "httpx",
+    "airportsdata",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not live'"
+markers = ["live: consulta real a Google Flights"]

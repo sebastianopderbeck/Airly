@@ -1,0 +1,13 @@
+{
+  "name": "airly",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix web install && uv --directory api sync",
+    "dev": "concurrently -n api,web \"uv --directory api run uvicorn airly_api.main:app --reload --port 8787\" \"npm --prefix web run dev\"",
+    "test": "npm --prefix web run test -- --run && uv --directory api run pytest",
+    "lint": "npm --prefix web run lint && uv --directory api run ruff check ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
