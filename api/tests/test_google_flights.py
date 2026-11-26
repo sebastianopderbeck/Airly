@@ -1,6 +1,6 @@
 import datetime as dt
 import logging
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fli.models import (
@@ -16,6 +16,7 @@ from fli.models import (
 from fli.models import (
     Layover as FliLayover,
 )
+from fli.search import SearchFlights
 from fli.search.exceptions import (
     SearchParseError,
     SearchRejectedError,
@@ -93,7 +94,7 @@ class FakeClient:
 
 
 def make_provider(client: FakeClient) -> GoogleFlightsProvider:
-    return GoogleFlightsProvider(PlacesIndex({}), client=client)  # type: ignore[arg-type]
+    return GoogleFlightsProvider(PlacesIndex({}), client=cast(SearchFlights, client))
 
 
 def test_maps_one_stop_itinerary() -> None:
