@@ -217,8 +217,8 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `baggagePolicy.ts` | Tabla `Map<AirlineCode, Record<RouteScope, BaggageStatus>>` con fuente y fecha de verificación por fila; `RouteScope = 'domestic' \| 'regional' \| 'intercontinental'` |
 | `routeScope.ts` | Tipo de vuelo a partir de países y continentes de origen y destino |
 | `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la tabla de políticas; se usa para la etiqueta "Sin valija · est." |
-| `bagFees.ts` | Tabla `Map<AirlineCode, { byScope: Partial<Record<RouteScope, number>>; source; checkedAt }>` con lo que cobra cada aerolínea por la primera valija, en US$ (R5.1) |
-| `bagCost.ts` | Costo de la valija de un vuelo: `{ kind: 'included' }`, `{ kind: 'fee', usd }` o `{ kind: 'unknown' }`, con la aerolínea del primer tramo y el tipo de vuelo del itinerario (R5.2, R5.4) |
+| `bagFees.ts` | Tabla `Map<AirlineCode, { byScope: Partial<Record<RouteScope, number>>; source; checkedAt }>` con lo que cobra cada aerolínea por la primera valija, en US$ (R5.1); `genericFeeFor(scope)` = mediana de las tarifas conocidas de ese tipo de vuelo, o `null` si no hay ninguna (R5.3) |
+| `bagCost.ts` | Costo de la valija de un vuelo: `{ kind: 'included' }`, `{ kind: 'fee', usd }`, `{ kind: 'generic', usd }` (mediana de las tarifas conocidas del tipo de vuelo, R5.3) o `{ kind: 'unknown' }`, con la aerolínea del primer tramo y el tipo de vuelo del itinerario (R5.2, R5.4) |
 | `flightPrice.ts` | Precio a mostrar de un vuelo: tarifa + valija si el filtro está prendido, convertido a la moneda elegida; `null` si con el filtro prendido no se conoce el costo de la valija (R3.3, R5.3, R5.6) |
 | `flightFilters.ts` | Filtros `{ stops, withBag }`; `matchesFilters` aplica solo las escalas (la valija ya no filtra, cambia el precio) |
 | `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`). Recibe `toPrice: (flight) => number \| null`; los vuelos con precio `null` quedan en `unpricedFlights` y no cuentan para el mínimo |

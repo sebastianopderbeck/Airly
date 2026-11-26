@@ -995,3 +995,46 @@ Más tests:
   Guardar capturas antes/después (filtro apagado/prendido, claro y oscuro) en `.superpowers/airly-v1-artifacts/screenshots/`.
 - [ ] **Step 6:** README: explicar cómo se estima la valija y sus límites.
 - [ ] **Step 7: Commit.** Mensaje: `feat(web): show price with bag in calendar and day panel`.
+
+### Task 22: Estimado genérico de valija (R5.3)
+
+**Files:**
+- Modify: `web/src/domain/bagFees.ts`, `bagCost.ts`, `dayPanel.ts` (o el módulo de la fila, `flightRowView`) y sus specs
+- Modify, si hace falta: `web/src/features/month-view/DayPanel.test.tsx`, `MonthView.test.tsx`
+
+**Interfaces:**
+- **`bagFees.ts`:** `genericFeeFor(scope: RouteScope, fees?: ReadonlyMap<string, BagFee>): number | null`. Es la mediana de todas las tarifas conocidas para ese `scope`, o `null` si no hay ninguna.
+- **`bagCost.ts`:** `BagCost` suma `{ kind: 'generic'; usd: number }`. El orden de decisión es:
+  1. política `included` → `included`;
+  2. tarifa de la aerolínea → `fee`;
+  3. `genericFeeFor(scope)` → `generic`;
+  4. si no hay nada → `unknown`.
+- **Precio y etiqueta:** `displayPrice` trata `generic` igual que `fee`. La etiqueta usa los textos de R5.5 con `~` y `est. genérica`.
+
+- [ ] **Step 1: Tests que fallan.**
+
+```ts
+expect(genericFeeFor('intercontinental', new Map([['AA', fee({ intercontinental: 70 })], ['DL', fee({ intercontinental: 60 })]]))).toBe(65)
+expect(genericFeeFor('regional', new Map())).toBeNull()
+expect(bagCost(flightOn('IB', 'AR', 'ES'), noPolicies, aaDlFees)).toEqual({ kind: 'generic', usd: 65 })
+expect(bagCost(flightOn('AA', 'AR', 'US'), noPolicies, aaDlFees)).toEqual({ kind: 'fee', usd: 70 })
+expect(bagCost(flightOn('XX', 'AR', 'CL'), noPolicies, aaDlFees)).toEqual({ kind: 'unknown' })
+```
+
+Más tests:
+- Las etiquetas `Valija ~US$ 65 · est. genérica` (filtro apagado) e `Incluye valija (~+US$ 65) · est. genérica` (filtro prendido).
+- Con el filtro prendido, un vuelo `generic` cuenta para el mínimo del día y no aparece en "Sin dato de valija".
+
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** todos los checks en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): fall back to a generic bag estimate per route type`.
+
+### Task 23: Cargar las tarifas investigadas en el navegador
+
+**Files:**
+- Modify: `web/src/domain/bagFees.ts`, `bagFees.spec.ts`, `baggagePolicy.ts` (solo si la investigación confirma tarifas que incluyen valija) y su spec
+
+**Fuente:** `.superpowers/airly-v1-artifacts/bag-fees-browser-research.md`, solo filas CONFIRMED.
+
+- [ ] **Step 1:** agregar al spec las aserciones de las filas nuevas → FAIL.
+- [ ] **Step 2:** cargar los datos → PASS. Todos los checks en verde.
+- [ ] **Step 3: Commit.** Mensaje: `feat(web): load browser-researched bag fees`.

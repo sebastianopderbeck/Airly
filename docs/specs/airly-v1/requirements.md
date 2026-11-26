@@ -46,15 +46,16 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 ## R5. Valija estimada
 
-- **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$).
+- **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$). Las tarifas salen de páginas oficiales de cada aerolínea, con URL y fecha.
 - **R5.2** Salvo que la tabla diga que la tarifa más barata incluye valija, EL SISTEMA DEBE asumir que no la incluye, porque es lo habitual en 2026, y sumar lo que cobra la aerolínea por la primera valija.
-- **R5.3** CUANDO no se conoce el costo de la valija de un vuelo, EL SISTEMA DEBE mostrarlo como "Valija: sin dato · est.". Con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija.
+- **R5.3** CUANDO no se conoce lo que cobra la aerolínea, EL SISTEMA DEBE usar un **estimado genérico** para ese tipo de vuelo: la mediana de las tarifas conocidas de ese tipo de vuelo, marcada como "est. genérica". Esos vuelos cuentan para el precio del día. Solo CUANDO no hay ninguna tarifa conocida para ese tipo de vuelo, EL SISTEMA DEBE mostrar el vuelo como "Valija: sin dato · est."; con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija. *(Cambio 2026-11-26: el usuario eligió combinar tarifas investigadas con un estimado genérico.)*
 - **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar la aerolínea del primer tramo para estimar la valija.
 - **R5.5** EL SISTEMA DEBE mostrar siempre la valija como estimada ("est."). Cada vuelo muestra una etiqueta:
   - "Valija incluida · est." si la tarifa más barata la incluye;
   - "Valija +US$ 70 · est." si se conoce el costo, con el filtro apagado;
   - "Incluye valija (+US$ 70) · est." si se conoce el costo, con el filtro prendido;
   - "Sin valija · est." si se sabe que no la incluye pero no cuánto cuesta;
+  - "Valija ~US$ 65 · est. genérica" o "Incluye valija (~+US$ 65) · est. genérica" (filtro apagado / prendido) si se usa el estimado genérico (R5.3);
   - "Valija: sin dato · est." en cualquier otro caso.
 
   Con el filtro prendido, el precio mostrado es el total con valija.
