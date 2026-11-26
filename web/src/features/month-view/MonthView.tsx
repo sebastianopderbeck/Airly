@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { errorCodeOf } from '../../api/client'
 import { Button, Card, EmptyState } from '../../design-system'
+import { liveAnnouncement } from '../../domain/announcement'
 import { displayCurrency } from '../../domain/currency'
 import type { FxRates } from '../../domain/currency'
 import type { FlightFilters } from '../../domain/flightFilters'
@@ -59,10 +60,26 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
     errorCode: query.isError ? errorCodeOf(query.error) : null,
   })
   const notice = monthNotice(status)
+  const announcement = liveAnnouncement({
+    isSearching: status === 'loading',
+    cheapest,
+    chosenDay: summaryOn(summaries, state.day),
+    currency,
+  })
+  const announcer = (
+    <p role="status" aria-live="polite" className={styles['announcer']}>
+      {announcement}
+    </p>
+  )
 
   if (notice !== null) {
     const retry = notice.canRetry ? <Button onClick={() => void query.refetch()}>Reintentar</Button> : undefined
-    return <EmptyState icon={notice.icon} title={notice.title} description={notice.description} action={retry} />
+    return (
+      <>
+        {announcer}
+        <EmptyState icon={notice.icon} title={notice.title} description={notice.description} action={retry} />
+      </>
+    )
   }
 
   const dayDate = selectedDate(state.day, cheapest)
@@ -80,37 +97,40 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
   )
 
   return (
-    <div className={styles['view']}>
-      <FiltersBar filters={state.filters} onChange={handleFilters} />
-      <div className={styles['body']}>
-        <Card className={styles['stage']}>
-          <MonthNavigator month={state.month} today={today} onChange={handleMonth} />
-          <PriceStage
-            month={state.month}
-            summaries={summaries}
-            thresholds={thresholds}
-            range={range}
-            cheapestDate={cheapest?.date ?? null}
-            selectedDate={dayDate}
-            view={state.view}
-            currency={currency}
-            isLoading={status === 'loading'}
-            direction={direction}
-            dataVersion={query.dataUpdatedAt}
-            onSelect={handleSelect}
-          />
-          <FreshnessNote
-            fetchedAt={fetchedAt}
-            stale={query.data?.stale ?? false}
-            refreshError={refreshError}
-            isRefreshing={isRefreshing}
-            onRefresh={refresh}
-          />
-          {fxNote}
-        </Card>
-        {side}
+    <>
+      {announcer}
+      <div className={styles['view']}>
+        <FiltersBar filters={state.filters} onChange={handleFilters} />
+        <div className={styles['body']}>
+          <Card className={styles['stage']}>
+            <MonthNavigator month={state.month} today={today} onChange={handleMonth} />
+            <PriceStage
+              month={state.month}
+              summaries={summaries}
+              thresholds={thresholds}
+              range={range}
+              cheapestDate={cheapest?.date ?? null}
+              selectedDate={dayDate}
+              view={state.view}
+              currency={currency}
+              isLoading={status === 'loading'}
+              direction={direction}
+              dataVersion={query.dataUpdatedAt}
+              onSelect={handleSelect}
+            />
+            <FreshnessNote
+              fetchedAt={fetchedAt}
+              stale={query.data?.stale ?? false}
+              refreshError={refreshError}
+              isRefreshing={isRefreshing}
+              onRefresh={refresh}
+            />
+            {fxNote}
+          </Card>
+          {side}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

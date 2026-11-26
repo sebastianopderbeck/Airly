@@ -1,4 +1,12 @@
-import { baggageBadge, dayPanelKind, hiddenFlightCount, INITIAL_VISIBLE_FLIGHTS, optionsSubtitle, visibleFlights } from './dayPanel'
+import {
+  baggageBadge,
+  dayPanelKind,
+  hiddenFlightCount,
+  INITIAL_VISIBLE_FLIGHTS,
+  optionsCount,
+  optionsSubtitle,
+  visibleFlights,
+} from './dayPanel'
 import type { DaySummary } from './monthPrices'
 
 const summary = (state: DaySummary['state']): DaySummary => ({ date: '2027-03-06', state, minPrice: null, flights: [] })
@@ -18,6 +26,11 @@ describe('dayPanel', () => {
     expect(hiddenFlightCount(13, false)).toBe(3)
     expect(hiddenFlightCount(13, true)).toBe(0)
     expect(hiddenFlightCount(4, false)).toBe(0)
+  })
+
+  it('pluralizes the options count', () => {
+    expect(optionsCount(3)).toBe('3 opciones')
+    expect(optionsCount(1)).toBe('1 opción')
   })
 
   it('pluralizes the options subtitle', () => {

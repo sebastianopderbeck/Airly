@@ -24,8 +24,9 @@ export const visibleFlights = <T>(flights: readonly T[], isExpanded: boolean): T
 export const hiddenFlightCount = (total: number, isExpanded: boolean): number =>
   isExpanded ? 0 : Math.max(0, total - INITIAL_VISIBLE_FLIGHTS)
 
-export const optionsSubtitle = (count: number): string =>
-  `${count} ${count === 1 ? 'opción' : 'opciones'} · más barato primero`
+export const optionsCount = (count: number): string => `${count} ${count === 1 ? 'opción' : 'opciones'}`
+
+export const optionsSubtitle = (count: number): string => `${optionsCount(count)} · más barato primero`
 
 export const dayPanelKind = (summary: DaySummary | null): DayPanelKind => {
   if (summary === null || summary.state === 'past') return 'idle'

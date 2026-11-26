@@ -167,6 +167,37 @@ describe('MonthView', () => {
     expect(screen.getByText('Aerolíneas Argentinas')).toBeInTheDocument()
   })
 
+  it('announces the search and its cheapest day in a live region', async () => {
+    const lateMarch = deferred<Response>()
+    renderMonthView({ month: () => lateMarch.promise })
+    const region = screen.getByText('Buscando…')
+    expect(region).toHaveAttribute('role', 'status')
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    lateMarch.resolve(jsonResponse(marchMonth()))
+    await waitFor(() =>
+      expect(region).toHaveTextContent('Listo: el día más barato es Sábado 6 de marzo, US$ 520'),
+    )
+  })
+
+  it('announces the day picked in the calendar', async () => {
+    renderMonthView()
+    const region = await screen.findByText('Listo: el día más barato es Sábado 6 de marzo, US$ 520')
+    await userEvent.click(screen.getByRole('button', { name: 'Martes 9 de marzo, US$ 612' }))
+    expect(region).toHaveTextContent('Martes 9 de marzo: 1 opción, desde US$ 612')
+    await userEvent.click(screen.getByRole('button', { name: 'Viernes 12 de marzo, US$ 640' }))
+    expect(region).toHaveTextContent('Viernes 12 de marzo: 2 opciones, desde US$ 640')
+  })
+
+  it('keeps the same live region while a blocked month is retried', async () => {
+    renderMonthView({ month: replies(blockedReply) })
+    expect(await screen.findByText('Google pidió verificación y bloqueó la búsqueda')).toBeInTheDocument()
+    const region = screen.getByText('', { selector: 'p[aria-live="polite"]' })
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() =>
+      expect(region).toHaveTextContent('Listo: el día más barato es Sábado 6 de marzo, US$ 520'),
+    )
+  })
+
   it('toggling Directo recalculates without refetch', async () => {
     const { fetchMock } = renderMonthView()
     await screen.findByRole('heading', { name: 'Sábado 6 de marzo' })
@@ -341,7 +372,7 @@ describe('MonthView', () => {
     const { fetchMock, queryClient } = renderMonthView({
       month: (params) => (params.get('month') === '2027-03' ? lateMarch.promise : jsonResponse(aprilMonth())),
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Buscando en todos los proveedores…')
+    expect(screen.getByText('Buscando en todos los proveedores…')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
     expect(await screen.findByRole('heading', { name: 'Jueves 15 de abril' })).toBeInTheDocument()
 
