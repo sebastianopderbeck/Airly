@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 
@@ -54,13 +54,28 @@ describe('App', () => {
     expect(new URLSearchParams(window.location.search).get('cur')).toBe('ARS')
   })
 
-  it('submitting a search pushes from, to and month to the URL', async () => {
+  it('submitting a search pushes a history entry with from, to and month', async () => {
     window.history.replaceState(null, '', '/?to=MAD')
+    const lengthBefore = window.history.length
     render(<App today={TODAY} />)
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mes' }), 'Diciembre 2026')
     await userEvent.click(screen.getByRole('button', { name: 'Buscar' }))
     const params = new URLSearchParams(window.location.search)
     expect(params.get('to')).toBe('MAD')
     expect(params.get('month')).toBe('2026-12')
+    expect(window.history.length).toBe(lengthBefore + 1)
+  })
+
+  it('restores the search state on popstate', async () => {
+    window.history.replaceState(null, '', '/?to=MAD&month=2026-12')
+    render(<App today={TODAY} />)
+    expect(screen.getByRole('combobox', { name: 'Mes' })).toHaveValue('2026-12')
+    expect(screen.getByRole('combobox', { name: 'Destino' })).toHaveValue('MAD')
+    act(() => {
+      window.history.replaceState(null, '', '/?to=LIS&month=2027-01')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(screen.getByRole('combobox', { name: 'Mes' })).toHaveValue('2027-01')
+    expect(screen.getByRole('combobox', { name: 'Destino' })).toHaveValue('LIS')
   })
 })
