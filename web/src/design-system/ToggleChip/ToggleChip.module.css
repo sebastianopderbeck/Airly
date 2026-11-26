@@ -25,7 +25,7 @@
 .on {
   border-color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
-  color: var(--color-primary);
+  color: var(--color-text);
   font-weight: 600;
 }
 

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const MIN_RATIO = 4.5
+const TRANSPARENT = { r: 0, g: 0, b: 0, a: 0 }
 const tokensPath = join(dirname(fileURLToPath(import.meta.url)), '../src/design-system/tokens.css')
 const css = readFileSync(tokensPath, 'utf8')
 
@@ -19,7 +20,8 @@ const themeTokens = (theme) => {
   return tokens
 }
 
-const parseColor = (value) => {
+const parseLiteral = (value) => {
+  if (value === 'transparent') return TRANSPARENT
   const hex = value.match(/^#([0-9a-f]{6})$/i)
   if (hex) {
     const n = parseInt(hex[1], 16)
@@ -30,7 +32,14 @@ const parseColor = (value) => {
     const [r, g, b, a = 1] = rgba[1].split(',').map((part) => Number(part.trim()))
     return { r, g, b, a }
   }
-  throw new Error(`Unsupported color: ${value}`)
+  return null
+}
+
+const mix = (first, second, share) => {
+  const alpha = first.a * share + second.a * (1 - share)
+  if (alpha === 0) return TRANSPARENT
+  const channel = (key) => (first[key] * first.a * share + second[key] * second.a * (1 - share)) / alpha
+  return { r: channel('r'), g: channel('g'), b: channel('b'), a: alpha }
 }
 
 const composite = (top, base) => ({
@@ -39,6 +48,24 @@ const composite = (top, base) => ({
   b: top.b * top.a + base.b * (1 - top.a),
   a: 1,
 })
+
+const parseColor = (value, tokens) => {
+  const trimmed = value.trim()
+  const reference = trimmed.match(/^var\(--([\w-]+)\)$/)
+  if (reference) {
+    const token = tokens[reference[1]]
+    if (token === undefined) throw new Error(`Unknown token: --${reference[1]}`)
+    return parseColor(token, tokens)
+  }
+  const colorMix = trimmed.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/)
+  if (colorMix) {
+    const [, first, percent, second] = colorMix
+    return mix(parseColor(first, tokens), parseColor(second, tokens), Number(percent) / 100)
+  }
+  const literal = parseLiteral(trimmed)
+  if (literal === null) throw new Error(`Unsupported color: ${value}`)
+  return literal
+}
 
 const channel = (value) => {
   const s = value / 255
@@ -52,7 +79,9 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-const pairs = [
+const token = (name) => `var(--color-${name})`
+
+const tokenPairs = [
   ['text', 'bg'],
   ['text', 'surface'],
   ['text-muted', 'bg'],
@@ -61,19 +90,42 @@ const pairs = [
   ['price-mid', 'price-mid-bg'],
   ['price-high', 'price-high-bg'],
   ['on-primary', 'primary'],
+].map(([foreground, background]) => ({
+  where: 'tokens',
+  foreground: token(foreground),
+  background: token(background),
+}))
+
+const compositedPairs = [
+  {
+    where: 'active ToggleChip and Combobox option',
+    foreground: token('text'),
+    background: `color-mix(in srgb, ${token('primary')} 14%, ${token('surface')})`,
+  },
+  {
+    where: 'ghost and icon Button hover',
+    foreground: token('text'),
+    background: `color-mix(in srgb, ${token('primary')} 12%, transparent)`,
+  },
+  { where: 'neutral Badge, day number on plain cells', foreground: token('text-muted'), background: token('border') },
+  { where: 'day figure on plain cells', foreground: token('text'), background: token('border') },
+  { where: 'error day figure', foreground: token('price-high'), background: token('border') },
+  { where: 'day number on low cells', foreground: token('text-muted'), background: token('price-low-bg') },
+  { where: 'day number on mid cells', foreground: token('text-muted'), background: token('price-mid-bg') },
+  { where: 'day number on high cells', foreground: token('text-muted'), background: token('price-high-bg') },
 ]
 
 const rows = []
 for (const theme of ['light', 'dark']) {
   const tokens = themeTokens(theme)
-  const surface = parseColor(tokens['color-surface'])
-  const resolve = (name) => {
-    const color = parseColor(tokens[`color-${name}`])
+  const surface = parseColor(token('surface'), tokens)
+  const resolve = (value) => {
+    const color = parseColor(value, tokens)
     return color.a < 1 ? composite(color, surface) : color
   }
-  for (const [fg, bg] of pairs) {
-    const value = ratio(resolve(fg), resolve(bg))
-    rows.push({ theme, foreground: fg, background: bg, ratio: value.toFixed(2), ok: value >= MIN_RATIO ? 'OK' : 'FAIL' })
+  for (const { where, foreground, background } of [...tokenPairs, ...compositedPairs]) {
+    const value = ratio(resolve(foreground), resolve(background))
+    rows.push({ theme, where, foreground, background, ratio: value.toFixed(2), ok: value >= MIN_RATIO ? 'OK' : 'FAIL' })
   }
 }
 

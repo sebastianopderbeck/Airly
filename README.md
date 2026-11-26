@@ -38,7 +38,7 @@ Desde la raíz, para la web:
 - `npm --prefix web run build`: chequea los tipos y arma la web en `web/dist/`.
 - `npm --prefix web run storybook`: abre el Design System en <http://localhost:6006>, con cada componente en tema claro y oscuro.
 - `npm --prefix web run build-storybook`: arma Storybook estático en `web/storybook-static/`.
-- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` cumplan contraste WCAG AA (4,5:1) en los dos temas.
+- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` y los fondos compuestos que usan los componentes (chips activos, badges, celdas del calendario) cumplan contraste WCAG AA (4,5:1) en los dos temas.
 - `npx --prefix web tsc --noEmit -p web/tsconfig.app.json`: chequea los tipos sin generar archivos.
 
 Para un solo archivo de tests:
