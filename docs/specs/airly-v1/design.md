@@ -287,6 +287,7 @@ Otros tokens:
 - **Información:** `Badge` (valija incluida, no incluida, sin dato), `Price`, `EmptyState`, `Tooltip`.
 - **Contenedores y campos:** `Card`, `Field`, `PlaceCombobox`.
 - **Carga:** `Skeleton`, `PlaneLoader` (avión sobre ruta punteada).
+- **Ayuda contextual:** `Tooltip` (se muestra al pasar el mouse o enfocar; `aria-describedby`; Escape lo cierra). Lo usa `BagIndicator` (feature): ícono SVG de valija con cinco variantes de color y marca (R5.5). *(Agregado 2026-11-26.)*
 
 ### Animaciones (R8)
 

@@ -1050,3 +1050,47 @@ Más tests:
 - [ ] **Step 2:** `npm --prefix web run contrast`. Si algún par queda por debajo de 4.5, ajustar ese token lo mínimo posible, manteniendo el tono, y anotar el cambio.
 - [ ] **Step 3:** `npm test` (raíz), `npm run lint`, `npm --prefix web run build` y `npm --prefix web run build-storybook` → todo en verde.
 - [ ] **Step 4: Commit.** Mensaje: `feat(web): switch to the Índigo palette`.
+
+### Task 25: Valija con ícono, color y tooltip (R5.5)
+
+**Files:**
+- Create: `web/src/design-system/Tooltip/` (`.tsx`, `.module.css`, `.stories.tsx`, `.test.tsx`; exportar en `index.ts`)
+- Create: `web/src/features/month-view/BagIndicator.tsx` (+ `.module.css`, `.test.tsx`, `.stories.tsx`), `BagLegend.tsx` (+ css)
+- Modify: `web/src/domain/dayPanel.ts` (o `flightRowView.ts`) y sus specs, `FlightRow.tsx` y css, `DayPanel.tsx`, los tests de `DayPanel` y `MonthView` que buscaban los textos viejos, `README.md`
+
+**Interfaces:**
+- **Dominio:**
+  - `type BagIndicatorKind = 'included' | 'fee' | 'generic' | 'notIncluded' | 'unknown'`
+  - `interface BagIndicatorView { kind: BagIndicatorKind; title: string; detail: string }`
+  - `bagIndicator(cost: BagCost, status: BaggageStatus, withBag: boolean, feeLabel: string | null, scope: RouteScope): BagIndicatorView`. Reemplaza a `baggageBadge` y devuelve los textos exactos de R5.5. Si `baggageBadge` queda sin uso, se borra.
+  - `flightRowView` pasa a devolver `bag: BagIndicatorView` en lugar de `badge`.
+- **`TooltipProps { content: ReactNode; children: ReactElement }`:**
+  - envuelve un disparador enfocable;
+  - se muestra con hover y con foco;
+  - se oculta con mouseleave, blur o Escape;
+  - `role="tooltip"` con `id` de `useId`, y `aria-describedby` en el disparador;
+  - se posiciona arriba y centrado, con tokens y sin librerías;
+  - la transición de opacidad respeta `prefers-reduced-motion`.
+- **`BagIndicatorProps { bag: BagIndicatorView }`:**
+  - un `<span tabIndex={0} role="img" aria-label="<title>. <detail>">` con un SVG de valija de 18 px, dentro de `Tooltip`;
+  - el contenido del tooltip es `title` en negrita y `detail` debajo;
+  - colores por token:
+    - incluida → `--color-price-low`;
+    - fee y genérico → `--color-price-mid`;
+    - no incluida → `--color-price-high`;
+    - sin dato → `--color-text-muted`;
+  - el genérico lleva contorno punteado;
+  - las marcas son ✓, +, +, tachada y ?, como en el mockup `.superpowers/brainstorm/38533-1795732991/content/valija-iconos.html` (opción A, sin el monto al lado).
+- **`FlightRowProps { flight; price: string; bag: BagIndicatorView }`:** `BagIndicator` va junto al nombre de la aerolínea. La etiqueta de texto desaparece. `Autotransferencia` sigue como `Badge`.
+- **`BagLegend`:** una línea al pie del panel con los cinco íconos y las palabras "incluida · se suma · estimado genérico · no incluida · sin dato". Es decorativa para el lector de pantalla (`aria-hidden`), porque cada ícono ya tiene su nombre accesible.
+
+- [ ] **Step 1: Tests que fallan.**
+  - **`bagIndicator`:** devuelve los diez textos de R5.5 (cinco casos, con el filtro apagado y prendido donde aplica), con `feeLabel` en US$ y en $. El genérico usa la palabra del tipo de vuelo.
+  - **`Tooltip`:** está oculto al inicio. Se muestra en hover y en foco. Escape lo oculta. `aria-describedby` apunta al `role="tooltip"`.
+  - **`BagIndicator`:**
+    - el nombre accesible es `"Incluye valija +US$ 70. Tarifa publicada por la aerolínea · est."` (por ejemplo);
+    - la clase de color corresponde al caso;
+    - el genérico tiene la clase punteada.
+  - **`DayPanel` y `MonthView`:** sin las etiquetas de texto viejas. Encontrar el ícono por su nombre accesible y comprobar el tooltip al enfocarlo.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde. Si los colores del ícono sobre la superficie no llegan a 3:1 (contraste de elementos gráficos), ajustar y agregar ese par a `contrast.mjs` con umbral 3.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): show checked-bag status as an icon with tooltip`.

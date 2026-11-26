@@ -50,15 +50,27 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 - **R5.2** Salvo que la tabla diga que la tarifa más barata incluye valija, EL SISTEMA DEBE asumir que no la incluye, porque es lo habitual en 2026, y sumar lo que cobra la aerolínea por la primera valija.
 - **R5.3** CUANDO no se conoce lo que cobra la aerolínea, EL SISTEMA DEBE usar un **estimado genérico** para ese tipo de vuelo: la mediana de las tarifas conocidas de ese tipo de vuelo, marcada como "est. genérica". Esos vuelos cuentan para el precio del día. Solo CUANDO no hay ninguna tarifa conocida para ese tipo de vuelo, EL SISTEMA DEBE mostrar el vuelo como "Valija: sin dato · est."; con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija. *(Cambio 2026-11-26: el usuario eligió combinar tarifas investigadas con un estimado genérico.)*
 - **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar la aerolínea del primer tramo para estimar la valija.
-- **R5.5** EL SISTEMA DEBE mostrar siempre la valija como estimada ("est."). Cada vuelo muestra una etiqueta:
-  - "Valija incluida · est." si la tarifa más barata la incluye;
-  - "Valija +US$ 70 · est." si se conoce el costo, con el filtro apagado;
-  - "Incluye valija (+US$ 70) · est." si se conoce el costo, con el filtro prendido;
-  - "Sin valija · est." si se sabe que no la incluye pero no cuánto cuesta;
-  - "Valija ~US$ 65 · est. genérica" o "Incluye valija (~+US$ 65) · est. genérica" (filtro apagado / prendido) si se usa el estimado genérico (R5.3);
-  - "Valija: sin dato · est." en cualquier otro caso.
+- **R5.5** EL SISTEMA DEBE mostrar la valija de cada vuelo con un **ícono de valija** junto al nombre de la aerolínea, sin texto. El color y la marca del ícono indican el caso:
 
-  Con el filtro prendido, el precio mostrado es el total con valija.
+  | Caso | Color | Marca |
+  |---|---|---|
+  | incluida | verde | ✓ |
+  | costo publicado por la aerolínea | ámbar | + |
+  | estimado genérico | ámbar, contorno punteado | + |
+  | no incluida, sin costo conocido | rojo | tachada |
+  | sin dato | gris | ? |
+
+  Al pasar el mouse o enfocar el ícono con el teclado, un **tooltip** muestra dos líneas: el valor y de dónde sale. El mismo texto es el nombre accesible del ícono. Textos exactos (en pesos, el monto en $):
+
+  | Caso | Línea 1 (filtro apagado / prendido) | Línea 2 |
+  |---|---|---|
+  | incluida | "Valija incluida" | "Según la tarifa de la aerolínea · est." |
+  | costo publicado | "Valija +US$ 70" / "Incluye valija +US$ 70" | "Tarifa publicada por la aerolínea · est." |
+  | estimado genérico | "Valija ~+US$ 60" / "Incluye valija ~+US$ 60" | "Estimado genérico para vuelos nacionales / regionales / intercontinentales" |
+  | no incluida | "Sin valija incluida" | "Costo de la valija sin dato · est." |
+  | sin dato | "Valija: sin dato" | "No tenemos datos de esta aerolínea" |
+
+  El panel muestra al pie una leyenda de una línea con los cinco íconos: incluida · se suma · estimado genérico · no incluida · sin dato. Con el filtro prendido, el precio mostrado es el total con valija. *(Cambio 2026-11-26: reemplaza las etiquetas de texto.)*
 - **R5.6** En pesos, el costo de la valija se convierte con la misma cotización que el vuelo (R6.2).
 
 ## R6. Moneda
