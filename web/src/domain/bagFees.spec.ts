@@ -19,6 +19,12 @@ describe('bagFeeFor', () => {
     expect(bagFeeFor('JA', 'domestic')).toBe(8.16)
     expect(bagFeeFor('AA', 'intercontinental')).toBe(70)
     expect(bagFeeFor('DL', 'intercontinental')).toBe(60)
+    expect(bagFeeFor('AR', 'domestic')).toBe(26.06)
+    expect(bagFeeFor('AR', 'regional')).toBe(40)
+    expect(bagFeeFor('AR', 'intercontinental')).toBe(100)
+    expect(bagFeeFor('LA', 'regional')).toBe(35)
+    expect(bagFeeFor('LA', 'intercontinental')).toBe(35)
+    expect(bagFeeFor('IB', 'intercontinental')).toBe(58)
   })
 
   it('documents every real entry with an https source and a check date', () => {
@@ -64,8 +70,8 @@ describe('genericFeeFor', () => {
   })
 
   it('derives from the real table', () => {
-    expect(genericFeeFor('intercontinental')).toBe(65)
-    expect(genericFeeFor('domestic')).toBe(8.16)
-    expect(genericFeeFor('regional')).toBeNull()
+    expect(genericFeeFor('intercontinental')).toBe(60)
+    expect(genericFeeFor('domestic')).toBe(17.11)
+    expect(genericFeeFor('regional')).toBe(37.5)
   })
 })

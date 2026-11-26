@@ -31,6 +31,30 @@ export const BAG_FEES: ReadonlyMap<string, BagFee> = new Map([
       checkedAt: '2026-11-26',
     },
   ],
+  [
+    'AR',
+    {
+      byScope: { domestic: 26.06, regional: 40, intercontinental: 100 },
+      source: 'https://www.aerolineas.com.ar/franquicia-de-equipaje?tab=exceso-de-equipaje',
+      checkedAt: '2026-11-26',
+    },
+  ],
+  [
+    'LA',
+    {
+      byScope: { regional: 35, intercontinental: 35 },
+      source: 'https://www.latamairlines.com/ar/es/experiencia/prepara-tu-viaje/equipaje/valores-bodega',
+      checkedAt: '2026-11-26',
+    },
+  ],
+  [
+    'IB',
+    {
+      byScope: { intercontinental: 58 },
+      source: 'https://www.iberia.com/es/equipajes/franquicia-bodega/',
+      checkedAt: '2026-11-26',
+    },
+  ],
 ])
 
 export const bagFeeFor = (

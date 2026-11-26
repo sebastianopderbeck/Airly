@@ -55,10 +55,10 @@ describe('flightRowView', () => {
   it('prices an airline without a fee with the generic estimate', () => {
     expect(flightRowView(withAirline('ZZ'), options(true))).toEqual({
       id: 'F-ZZ',
-      price: 'US$ 585',
-      badge: { tone: 'positive', label: 'Incluye valija (~+US$ 65) · est. genérica' },
+      price: 'US$ 580',
+      badge: { tone: 'positive', label: 'Incluye valija (~+US$ 60) · est. genérica' },
     })
-    expect(flightRowView(withAirline('ZZ'), options(false)).badge.label).toBe('Valija ~US$ 65 · est. genérica')
+    expect(flightRowView(withAirline('ZZ'), options(false)).badge.label).toBe('Valija ~US$ 60 · est. genérica')
   })
 
   it('keeps the fare without bag when the cost is unknown', () => {

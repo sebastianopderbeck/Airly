@@ -115,13 +115,11 @@ describe('DayPanel', () => {
   })
 
   it('estimates baggage per flight from its airlines', () => {
-    const iberia = makeFlight({ id: 'ib', arrival: REGIONAL_ARRIVAL, legs: [airline('FO', 'Flybondi')] })
-    const unlisted = makeFlight({ id: 'zz', arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
+    const flybondi = makeFlight({ id: 'fo', arrival: REGIONAL_ARRIVAL, legs: [airline('FO', 'Flybondi')] })
     const generic = makeFlight({ id: 'gg', legs: [airline('ZZ', 'Otra')] })
-    renderPanel({ summary: summaryOf([iberia, unlisted, generic]) })
-    expect(screen.getByText('Sin valija · est.')).toBeInTheDocument()
-    expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
-    expect(screen.getByText('Valija ~US$ 65 · est. genérica')).toBeInTheDocument()
+    renderPanel({ summary: summaryOf([flybondi, generic]) })
+    expect(screen.getByText('Valija ~US$ 38 · est. genérica')).toBeInTheDocument()
+    expect(screen.getByText('Valija ~US$ 60 · est. genérica')).toBeInTheDocument()
   })
 
   it('flags self transfer', () => {

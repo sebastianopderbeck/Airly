@@ -23,7 +23,7 @@ describe('displayPrice', () => {
   })
 
   it('adds the generic estimate for an airline without a fee', () => {
-    expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBe(585)
+    expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBe(580)
   })
 
   it('adds the fee in dollars', () => {

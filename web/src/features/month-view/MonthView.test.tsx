@@ -73,18 +73,10 @@ const americanBagDay = makeFlight({
   legs: [leg('AA', 'American', 'EZE', 'MAD', '2027-03-06T06:10:00', '2027-03-07T06:30:00')],
 })
 
-const noBagDataDay = makeFlight({
-  id: 'ZZ-2027-03-09',
-  price: 400,
-  departure: { airport: 'EZE', country: 'AR', at: '2027-03-09T10:00:00' },
-  arrival: { airport: 'GRU', country: 'BR', at: '2027-03-09T12:50:00' },
-  legs: [leg('ZZ', 'Zeta Air', 'EZE', 'GRU', '2027-03-09T10:00:00', '2027-03-09T12:50:00')],
-})
-
 const bagMonth = (): MonthResponse =>
   makeMonth({
     month: '2027-03',
-    days: [marchDay(6, [americanBagDay], hoursAgo(1)), marchDay(9, [noBagDataDay], hoursAgo(1))],
+    days: [marchDay(6, [americanBagDay], hoursAgo(1))],
   })
 
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * HOUR_MS).toISOString()
@@ -227,30 +219,24 @@ describe('MonthView', () => {
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 
-  it('bag filter prices the generic estimate and drops regional flights without bag data', async () => {
+  it('bag filter prices every flight with the generic estimate when its airline has no fee', async () => {
     const { fetchMock } = renderMonthView()
     expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 640' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
-    expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 720' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 678' })).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 
-  it('prices the month with the bag and shows the flights without data in the panel', async () => {
+  it('prices the month with the bag', async () => {
     const { fetchMock } = renderMonthView({ month: () => jsonResponse(bagMonth()) })
     expect(
-      await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 400, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
     expect(
       await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Martes 9 de marzo, sin vuelos con estos filtros' })).toBeInTheDocument()
     expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Martes 9 de marzo, sin vuelos con estos filtros' }))
-    expect(await screen.findByRole('heading', { name: 'Sin dato de valija' })).toBeInTheDocument()
-    expect(screen.getByText('US$ 400')).toBeInTheDocument()
-    expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 
