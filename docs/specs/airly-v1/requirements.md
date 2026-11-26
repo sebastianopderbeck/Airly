@@ -33,23 +33,32 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 - **R3.1** EL SISTEMA DEBE ofrecer un filtro de escalas con dos opciones excluyentes: **Directo** y **Hasta 1 escala** (esta última por defecto).
 - **R3.2** EL SISTEMA NO DEBE mostrar nunca vuelos con 2 o más escalas.
-- **R3.3** EL SISTEMA DEBE ofrecer un filtro **Valija incluida (est.)** que se prende o apaga. Prendido, solo cuentan los vuelos con valija facturada estimada como incluida.
+- **R3.3** EL SISTEMA DEBE ofrecer un filtro **🧳 Precio con valija (est.)** que se prende o apaga. Prendido, el precio de cada vuelo pasa a ser su tarifa más el costo estimado de una valija facturada (R5), y el calendario, los colores y el panel usan ese precio con valija. *(Cambio 2026-11-26: reemplaza al filtro "Valija incluida", que con datos reales dejaba el mes vacío porque casi ninguna tarifa barata incluye valija.)*
 - **R3.4** CUANDO el usuario cambia un filtro, EL SISTEMA DEBE recalcular precios, colores y panel sin volver a consultar a la fuente de datos.
 
 ## R4. Panel del día
 
 - **R4.1** CUANDO el usuario elige un día, EL SISTEMA DEBE mostrar a la derecha los vuelos de ese día que cumplen los filtros, del más barato al más caro.
-- **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), etiqueta de valija estimada y precio.
+- **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), etiqueta de valija estimada (R5.5) y precio.
 - **R4.3** Cada vuelo DEBE tener un botón **Ver ofertas ↗** que abre, en una pestaña nueva, la página de ese vuelo en Google Flights con la lista de proveedores que lo venden.
 - **R4.4** CUANDO el día elegido no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrar un estado vacío que lo explique y sugiera cambiar día o filtros.
 - **R4.5** Al cargar un mes, EL SISTEMA DEBE dejar elegido el día más barato.
 
 ## R5. Valija estimada
 
-- **R5.1** EL SISTEMA DEBE estimar si la tarifa más barata de cada vuelo incluye valija facturada, a partir de una tabla de políticas por aerolínea y tipo de vuelo (nacional, regional, intercontinental).
-- **R5.2** EL SISTEMA DEBE mostrar siempre la valija como estimada ("est."), con tres estados: incluida, no incluida, sin dato.
-- **R5.3** CUANDO no hay dato de política para una aerolínea, EL SISTEMA DEBE tratar el vuelo como "sin dato", y el filtro Valija incluida DEBE excluirlo.
-- **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar el estado más restrictivo de sus tramos.
+- **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$).
+- **R5.2** Salvo que la tabla diga que la tarifa más barata incluye valija, EL SISTEMA DEBE asumir que no la incluye, porque es lo habitual en 2026, y sumar lo que cobra la aerolínea por la primera valija.
+- **R5.3** CUANDO no se conoce el costo de la valija de un vuelo, EL SISTEMA DEBE mostrarlo como "Valija: sin dato · est.". Con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija.
+- **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar la aerolínea del primer tramo para estimar la valija.
+- **R5.5** EL SISTEMA DEBE mostrar siempre la valija como estimada ("est."). Cada vuelo muestra una etiqueta:
+  - "Valija incluida · est." si la tarifa más barata la incluye;
+  - "Valija +US$ 70 · est." si se conoce el costo, con el filtro apagado;
+  - "Incluye valija (+US$ 70) · est." si se conoce el costo, con el filtro prendido;
+  - "Sin valija · est." si se sabe que no la incluye pero no cuánto cuesta;
+  - "Valija: sin dato · est." en cualquier otro caso.
+
+  Con el filtro prendido, el precio mostrado es el total con valija.
+- **R5.6** En pesos, el costo de la valija se convierte con la misma cotización que el vuelo (R6.2).
 
 ## R6. Moneda
 

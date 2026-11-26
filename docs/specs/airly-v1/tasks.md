@@ -900,3 +900,98 @@ Las últimas cinco aserciones cubren la Review Focus 3.
   - ventana de 1024 px sin scroll horizontal.
 - [ ] **Step 4:** capturas de pantalla de la vista mensual en claro y oscuro (sirven para un PR futuro).
 - [ ] **Step 5: Stage.** Mensaje: `docs: document setup, scripts and verification`. Si el usuario lo pide, hacer los commits atómicos en el orden de las tareas, con los mensajes sugeridos.
+
+---
+
+## Cambio 2026-11-26: "Precio con valija" (R3.3, R5)
+
+El usuario eligió reemplazar el filtro "Valija incluida" por "Precio con valija". Fuente de datos de tarifas: `.superpowers/airly-v1-artifacts/bag-fees-research.md` (solo filas CONFIRMED).
+
+### Task 20: Dominio de precio con valija
+
+**Files:**
+- Create: `web/src/domain/bagFees.ts`, `bagCost.ts`, `flightPrice.ts` (cada uno con `.spec.ts`)
+- Modify: `web/src/domain/flightFilters.ts`, `monthPrices.ts`, `monthOverview.ts`, `currency.ts`, `dayPanel.ts`, `searchState.ts` y sus specs
+- Modify, solo para que compile y los tests sigan en verde: `web/src/features/month-view/useMonthSummary.ts`, `FiltersBar.tsx`, `DayPanel.tsx`, `FlightRow.tsx` y sus tests
+
+**Interfaces:**
+- Produces:
+  - **`bagFees.ts`:**
+    - `interface BagFee { byScope: Partial<Record<RouteScope, number>>; source: string; checkedAt: string }`
+    - `BAG_FEES: ReadonlyMap<string, BagFee>` (US$, solo filas confirmadas de la investigación)
+    - `bagFeeFor(airlineCode: string, scope: RouteScope, fees?: ReadonlyMap<string, BagFee>): number | null`
+  - **`bagCost.ts`:**
+    - `type BagCost = { kind: 'included' } | { kind: 'fee'; usd: number } | { kind: 'unknown' }`
+    - `bagCost(flight: Flight, policies?: ReadonlyMap<string, BaggagePolicy>, fees?: ReadonlyMap<string, BagFee>): BagCost`
+    - Usa la aerolínea del primer tramo y `routeScope(departure.country, arrival.country)`:
+      - política `included` → `included`;
+      - si no, tarifa conocida → `fee`;
+      - si no → `unknown`.
+  - **`currency.ts`:** `priceIn(flight, currency, rates, extraUsd = 0)`. Suma `extraUsd` antes de convertir, con la misma cotización que el vuelo (R5.6).
+  - **`flightPrice.ts`:**
+    - `interface PriceOptions { currency: CurrencyCode; rates: FxRates | null; withBag: boolean }`
+    - `displayPrice(flight: Flight, options: PriceOptions): number | null`. Con `withBag`, `unknown` devuelve `null`.
+  - **`flightFilters.ts`:** `FlightFilters { stops: StopsFilter; withBag: boolean }` (renombra `bagIncluded`). `matchesFilters` aplica solo las escalas.
+  - **`monthPrices.ts`:** `summarizeMonth(days, filters, toPrice: (flight: Flight) => number | null)`. `DaySummary` suma `unpricedFlights: Flight[]`: vuelos que pasan las escalas pero tienen precio `null`. No cuentan para `minPrice` ni para `state`.
+  - **`dayPanel.ts`:** `baggageBadge(cost: BagCost, status: BaggageStatus, withBag: boolean, feeLabel: string | null): BaggageBadge`. Devuelve los textos y tonos exactos de R5.5:
+    - incluida → positive;
+    - `+fee` → neutral;
+    - "Incluye valija (+…)" → positive;
+    - "Sin valija" → negative;
+    - sin dato → neutral.
+  - **`searchState.ts`:** la clave `bag` de la URL se mapea a `filters.withBag`.
+  - **`FiltersBar.tsx`:** el chip dice `🧳 Precio con valija (est.)`.
+
+- [ ] **Step 1: Tests que fallan.**
+
+```ts
+expect(bagCost(flightOn('IB', 'AR', 'ES'), testPolicies, testFees)).toEqual({ kind: 'fee', usd: 70 })
+expect(bagCost(flightOn('XX', 'AR', 'ES'), includedPolicies, testFees)).toEqual({ kind: 'included' })
+expect(bagCost(flightOn('ZZ', 'AR', 'ES'), testPolicies, testFees)).toEqual({ kind: 'unknown' })
+expect(bagCost(flightWithLegs(['IB', 'ZZ']), testPolicies, testFees).kind).toBe('fee')
+expect(priceIn(makeFlight({ price: 520 }), 'USD', null, 70)).toBe(590)
+expect(priceIn(makeFlight({ price: 520 }), 'ARS', { tarjeta: 1550, oficial: 1190 }, 70)).toBe(914500)
+expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: true })).toBeNull()
+expect(displayPrice(unknownFlight, { currency: 'USD', rates: null, withBag: false })).toBe(unknownFlight.price)
+```
+
+Más tests:
+- `summarizeMonth`: un día con solo vuelos de precio `null` queda en estado `none`, con `unpricedFlights` lleno y `minPrice` en `null`. El mínimo ignora los vuelos sin precio.
+- `matchesFilters` con `withBag: true` ya no excluye vuelos.
+- `parseSearchState('bag=1').filters.withBag === true`, y el round-trip se mantiene.
+- `baggageBadge` devuelve exactamente los cinco textos de R5.5.
+- `bagFeeFor` usa una tabla de prueba. Cada entrada real de `BAG_FEES` tiene `source` con `https://` y `checkedAt` con formato `YYYY-MM-DD`.
+
+- [ ] **Step 2:** correr → FAIL.
+- [ ] **Step 3:** implementar y cargar `BAG_FEES` con las filas CONFIRMED de la investigación. Las que estén en otra moneda se cargan en US$, con la conversión que figura en la investigación.
+- [ ] **Step 4:** `npm --prefix web run test -- --run`, `npm --prefix web run lint` y `npm --prefix web run build` → todo en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): estimate checked-bag cost and price flights with bag`.
+
+### Task 21: Pantalla de precio con valija y verificación
+
+**Files:**
+- Modify: `web/src/features/month-view/FlightRow.tsx`, `DayPanel.tsx` (+css), `MonthView.test.tsx`, `DayPanel.test.tsx`, `DayPanel.stories.tsx`, `README.md`
+
+**Interfaces:**
+- Consumes: Task 20.
+- Produces:
+  - `DayPanelProps` suma `withBag: boolean`.
+  - `FlightRowProps { flight; price: string; badge: BaggageBadge }`. La fila ya no calcula la valija; recibe la etiqueta lista.
+
+- [ ] **Step 1: Tests que fallan.**
+  - `MonthView`: con un mes de prueba donde el día 6 tiene IB (US$ 520, tarifa de valija 70) y el día 9 tiene una aerolínea sin dato (US$ 400):
+    - con el filtro apagado, el más barato es el 9 (US$ 400);
+    - al prender "🧳 Precio con valija (est.)", el más barato pasa a ser el 6 (US$ 590), el día 9 queda sin precio y `/api/month` se llamó una sola vez (R3.4).
+  - `DayPanel` con el filtro prendido:
+    - la fila de IB muestra `US$ 590` e `Incluye valija (+US$ 70) · est.`;
+    - el vuelo sin dato aparece debajo del encabezado `Sin dato de valija`, con su tarifa sin valija y `Valija: sin dato · est.`.
+  - Con el filtro apagado, la fila de IB muestra `US$ 520` y `Valija +US$ 70 · est.`.
+  - En pesos (tarjeta 1550), la etiqueta dice `Incluye valija (+$ 108.500) · est.`.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** todos los checks en verde (`npm test`, lint, build, build-storybook, contrast).
+- [ ] **Step 5: Verificar en el navegador con datos reales.** Con `npm run dev` y `?from=BUE&to=MAD&month=<mes siguiente>`:
+  - prender "Precio con valija" y comprobar que los precios suben, que el día más barato puede cambiar y que no hay una consulta nueva;
+  - revisar la sección "Sin dato de valija" del panel.
+
+  Guardar capturas antes/después (filtro apagado/prendido, claro y oscuro) en `.superpowers/airly-v1-artifacts/screenshots/`.
+- [ ] **Step 6:** README: explicar cómo se estima la valija y sus límites.
+- [ ] **Step 7: Commit.** Mensaje: `feat(web): show price with bag in calendar and day panel`.

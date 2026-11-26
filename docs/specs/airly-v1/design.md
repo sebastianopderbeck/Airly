@@ -216,13 +216,18 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `stopsFilter.ts` | `StopsFilter = 'direct' \| 'upToOne'`, valor por defecto y predicado por vuelo |
 | `baggagePolicy.ts` | Tabla `Map<AirlineCode, Record<RouteScope, BaggageStatus>>` con fuente y fecha de verificación por fila; `RouteScope = 'domestic' \| 'regional' \| 'intercontinental'` |
 | `routeScope.ts` | Tipo de vuelo a partir de países y continentes de origen y destino |
-| `baggageEstimate.ts` | Estado de valija de un vuelo: el más restrictivo de sus tramos, y `unknown` si falta dato (R5.3, R5.4) |
-| `flightFilters.ts` | Aplica escalas y valija a la lista de un día |
-| `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`) |
+| `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la tabla de políticas; se usa para la etiqueta "Sin valija · est." |
+| `bagFees.ts` | Tabla `Map<AirlineCode, { byScope: Partial<Record<RouteScope, number>>; source; checkedAt }>` con lo que cobra cada aerolínea por la primera valija, en US$ (R5.1) |
+| `bagCost.ts` | Costo de la valija de un vuelo: `{ kind: 'included' }`, `{ kind: 'fee', usd }` o `{ kind: 'unknown' }`, con la aerolínea del primer tramo y el tipo de vuelo del itinerario (R5.2, R5.4) |
+| `flightPrice.ts` | Precio a mostrar de un vuelo: tarifa + valija si el filtro está prendido, convertido a la moneda elegida; `null` si con el filtro prendido no se conoce el costo de la valija (R3.3, R5.3, R5.6) |
+| `flightFilters.ts` | Filtros `{ stops, withBag }`; `matchesFilters` aplica solo las escalas (la valija ya no filtra, cambia el precio) |
+| `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`). Recibe `toPrice: (flight) => number \| null`; los vuelos con precio `null` quedan en `unpricedFlights` y no cuentan para el mínimo |
 | `priceLevel.ts` | Terciles del mes y nivel `low`/`mid`/`high` por precio (R2.2) |
 | `currency.ts` | Conversión USD→ARS: cotización `oficial` si el vuelo es de cabotaje y `tarjeta` si no; formato `es-AR` (`US$ 612`, `$ 948.600`). En pesos, los mínimos por día y los niveles se calculan sobre los valores ya convertidos |
 | `flightText.ts` | Textos de horarios (`+1`), duración (`19h 20m`) y escalas (`1 escala · GRU`) |
 | `monthRange.ts` | Meses permitidos (actual a +11), navegación y semanas que empiezan en lunes |
+
+> **Cambio 2026-11-26 ("Precio con valija"):** el filtro de valija dejó de filtrar vuelos y pasó a sumar el costo estimado de la primera valija (R3.3, R5). En la primera investigación, todas las aerolíneas confirmadas resultaron no incluir valija en su tarifa más barata, así que el filtro anterior dejaba el mes vacío. Nuevos módulos: `bagFees.ts`, `bagCost.ts`, `flightPrice.ts`. El chip pasa a llamarse "🧳 Precio con valija (est.)" y el panel suma una sección "Sin dato de valija".
 
 La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frecuentes desde Argentina: AR, LA, FO, JA, H2, G3, AD, AV, CM, IB, UX, AF, KL, LH, AZ, TK, EK, QR, ET, AA, UA, DL, AM y BA. Cada fila se completa con la página de tarifas de la aerolínea, para su tarifa más barata, con URL y fecha. Lo que no se pueda confirmar queda `unknown`.
 
