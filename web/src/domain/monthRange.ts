@@ -1,10 +1,19 @@
+import { WEEKDAY_NAMES } from './flightText'
+
 export interface GridCell {
   date: string
   column: number
   row: number
 }
 
+export interface WeekdayHeader {
+  name: string
+  initial: string
+}
+
 const ALLOWED_MONTH_COUNT = 12
+const DAYS_PER_WEEK = 7
+const FIRST_WEEKDAY_INDEX = 1
 
 const MONTH_NAMES: readonly string[] = [
   'Enero',
@@ -61,3 +70,8 @@ export const monthGrid = (month: string): GridCell[] => {
     return { date: `${month}-${pad(dayIndex + 1)}`, column: slot % 7, row: Math.floor(slot / 7) }
   })
 }
+
+export const WEEKDAY_HEADERS: readonly WeekdayHeader[] = Array.from({ length: DAYS_PER_WEEK }, (_, column) => {
+  const name = WEEKDAY_NAMES[(column + FIRST_WEEKDAY_INDEX) % DAYS_PER_WEEK] ?? ''
+  return { name, initial: name.charAt(0) }
+})

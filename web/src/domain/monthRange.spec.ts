@@ -1,4 +1,12 @@
-import { allowedMonths, currentMonth, isAllowedMonth, monthGrid, monthLabel, shiftMonth } from './monthRange'
+import {
+  WEEKDAY_HEADERS,
+  allowedMonths,
+  currentMonth,
+  isAllowedMonth,
+  monthGrid,
+  monthLabel,
+  shiftMonth,
+} from './monthRange'
 
 const today = new Date(2026, 10, 26)
 
@@ -28,6 +36,12 @@ describe('monthRange', () => {
 
   it('labels months in Spanish', () => {
     expect(monthLabel('2027-03')).toBe('Marzo 2027')
+  })
+
+  it('lists Monday-first weekday headers', () => {
+    expect(WEEKDAY_HEADERS.map((weekday) => weekday.initial)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+    expect(WEEKDAY_HEADERS[0]?.name).toBe('Lunes')
+    expect(WEEKDAY_HEADERS[6]?.name).toBe('Domingo')
   })
 
   it('builds a Monday-first grid', () => {

@@ -1,26 +1,13 @@
 import { useLayoutEffect, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import clsx from 'clsx'
-import { motion, useAnimationControls, useReducedMotion } from 'motion/react'
+import { motion, useAnimationControls, useIsPresent, useReducedMotion } from 'motion/react'
 import type { Variants } from 'motion/react'
 import { AnimatedPrice, Skeleton } from '../../design-system'
+import type { DayView } from '../../domain/dayView'
 import type { DayState } from '../../domain/monthPrices'
-import type { PriceLevel } from '../../domain/priceLevel'
 import type { ViewMode } from '../../domain/searchState'
 import styles from './DayPrice.module.css'
-
-export interface DayView {
-  date: string
-  dayNumber: number
-  state: DayState
-  level: PriceLevel | null
-  price: number | null
-  isCheapest: boolean
-  label: string
-  placement: CSSProperties
-  layoutDelay: number
-  entryDelay: number
-}
 
 export interface DayPriceProps {
   day: DayView
@@ -48,6 +35,8 @@ interface EntryPriceProps {
 }
 
 const MORPH_SECONDS = 0.6
+const MORPH_STAGGER_SECONDS = 0.012
+const ENTRY_STAGGER_SECONDS = 0.045
 const MORPH_EASE: [number, number, number, number] = [0.2, 0.8, 0.2, 1]
 const POP_SECONDS = 0.5
 const POP_EASE: [number, number, number, number] = [0.2, 0.9, 0.3, 1.25]
@@ -94,6 +83,7 @@ const DayPrice = ({
 }: DayPriceProps): React.JSX.Element => {
   const controls = useAnimationControls()
   const prefersReducedMotion = useReducedMotion()
+  const isPresent = useIsPresent()
 
   useLayoutEffect(() => {
     if (isLoading || prefersReducedMotion) return
@@ -102,6 +92,17 @@ const DayPrice = ({
   }, [controls, dataVersion, isLoading, prefersReducedMotion])
 
   const showsPrices = !isLoading
+  const isInteractive = isPresent && !isLoading && day.state !== 'past'
+  const placement: CSSProperties =
+    view === 'calendar'
+      ? { gridColumnStart: day.column + 1, gridRowStart: day.row + 1 }
+      : { height: `${day.barHeightPercent}%` }
+  const morphTransition = {
+    duration: MORPH_SECONDS,
+    ease: MORPH_EASE,
+    delay: (day.dayNumber - 1) * MORPH_STAGGER_SECONDS,
+  }
+  const entryDelay = (day.column + day.row) * ENTRY_STAGGER_SECONDS
   const className = clsx(styles['day'], {
     [styles['bar'] ?? '']: view === 'chart',
     [styles['low'] ?? '']: showsPrices && day.level === 'low',
@@ -130,13 +131,13 @@ const DayPrice = ({
       initial={false}
       animate={controls}
       variants={ENTRY_VARIANTS}
-      custom={day.entryDelay}
-      transition={{ layout: { duration: MORPH_SECONDS, ease: MORPH_EASE, delay: day.layoutDelay } }}
-      style={day.placement}
+      custom={entryDelay}
+      transition={{ layout: morphTransition }}
+      style={placement}
       className={className}
       aria-label={day.label}
       aria-pressed={isSelected}
-      disabled={isLoading || day.state === 'past'}
+      disabled={!isInteractive}
       tabIndex={tabIndex}
       onClick={() => onSelect(day.date)}
       onKeyDown={(event) => onKeyDown(event, day.date)}

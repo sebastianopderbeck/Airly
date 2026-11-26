@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { DayResult } from '../../api/types'
 import { DEFAULT_FILTERS } from '../../domain/flightFilters'
@@ -6,8 +6,10 @@ import { formatDayTitle } from '../../domain/flightText'
 import { cheapestDay, summarizeMonth } from '../../domain/monthPrices'
 import { levelThresholds } from '../../domain/priceLevel'
 import { makeDay, makeFlight } from '../../test/fixtures'
+import dayStyles from './DayPrice.module.css'
 import PriceStage from './PriceStage'
 import type { PriceStageProps } from './PriceStage'
+import stageStyles from './PriceStage.module.css'
 
 const MONTH = '2027-03'
 const DAYS_IN_MARCH = 31
@@ -67,6 +69,19 @@ const dayButton = (day: number): HTMLElement =>
 
 const ariaLabels = (buttons: HTMLElement[]): Array<string | null> =>
   buttons.map((button) => button.getAttribute('aria-label'))
+
+const dayClass = (name: string): string => dayStyles[name] ?? `missing-${name}`
+
+const stageClass = (name: string): string => stageStyles[name] ?? `missing-${name}`
+
+const stagePart = (name: string): HTMLElement => {
+  const element = document.querySelector<HTMLElement>(`.${stageClass(name)}`)
+  if (element === null) throw new Error(`No ${name} element`)
+  return element
+}
+
+const enabledTabStops = (): HTMLElement[] =>
+  screen.getAllByRole('button').filter((button) => button.tabIndex === 0 && !button.hasAttribute('disabled'))
 
 describe('PriceStage', () => {
   it('renders one button per day of March 2027 inside the month group', () => {
@@ -234,6 +249,19 @@ describe('PriceStage', () => {
       expect(within(dayButton(EMPTY_DAY)).getByText('US$ 700')).toBeInTheDocument()
     })
 
+    it('makes the exiting month inert while it slides out', async () => {
+      const { onSelect, rerenderStage } = renderStage()
+      rerenderStage({ month: '2027-04', summaries: [], cheapestDate: null, selectedDate: null })
+      const exiting = within(monthGroup()).getAllByRole('button')
+      expect(exiting.every((button) => button.hasAttribute('disabled'))).toBe(true)
+      fireEvent.click(exiting[CHEAPEST_DAY - 1] ?? document.body)
+      expect(onSelect).not.toHaveBeenCalled()
+      const april = screen.getByRole('group', { name: 'Precios de Abril 2027' })
+      expect(enabledTabStops()).toEqual([within(april).getAllByRole('button')[0]])
+      await userEvent.tab()
+      expect(screen.getByRole('button', { name: 'Jueves 1 de abril, sin vuelos con estos filtros' })).toHaveFocus()
+    })
+
     it('slides to the new month and removes the previous one', async () => {
       const { rerenderStage } = renderStage()
       rerenderStage({ month: '2027-04', summaries: [], cheapestDate: null, selectedDate: null, isLoading: true })
@@ -242,6 +270,66 @@ describe('PriceStage', () => {
       await waitFor(() => {
         expect(screen.queryByRole('group', { name: 'Precios de Marzo 2027' })).not.toBeInTheDocument()
       })
+    })
+  })
+
+  describe('styles', () => {
+    it('colors each priced day by its price level', () => {
+      renderStage()
+      expect(dayButton(CHEAPEST_DAY)).toHaveClass(dayClass('low'))
+      expect(dayButton(20)).toHaveClass(dayClass('mid'))
+      expect(dayButton(31)).toHaveClass(dayClass('high'))
+      for (const level of ['low', 'mid', 'high']) {
+        expect(dayButton(ERROR_DAY)).not.toHaveClass(dayClass(level))
+      }
+    })
+
+    it('marks empty, past, failed, cheapest and selected days', () => {
+      renderStage()
+      expect(dayButton(EMPTY_DAY)).toHaveClass(dayClass('none'))
+      expect(screen.getByRole('button', { name: 'Lunes 1 de marzo, día pasado' })).toHaveClass(dayClass('past'))
+      expect(dayButton(ERROR_DAY)).toHaveClass(dayClass('error'))
+      expect(dayButton(CHEAPEST_DAY)).toHaveClass(dayClass('cheapest'), dayClass('selected'))
+      for (const state of ['none', 'past', 'error', 'cheapest', 'selected']) {
+        expect(dayButton(7)).not.toHaveClass(dayClass(state))
+      }
+    })
+
+    it('places calendar days on the Monday-first grid', () => {
+      renderStage()
+      expect(dayButton(CHEAPEST_DAY)).toHaveStyle({ gridColumnStart: '6', gridRowStart: '1' })
+      expect(dayButton(31)).toHaveStyle({ gridColumnStart: '3', gridRowStart: '5' })
+      expect(dayButton(31).style.height).toBe('')
+      expect(dayButton(31)).not.toHaveClass(dayClass('bar'))
+    })
+
+    it('turns each day into a bar sized by its price in the chart', () => {
+      renderStage({ view: 'chart' })
+      expect(dayButton(CHEAPEST_DAY).style.height).toBe('15%')
+      expect(dayButton(31).style.height).toBe('100%')
+      expect(dayButton(EMPTY_DAY).style.height).toBe('4%')
+      expect(dayButton(31).style.gridColumnStart).toBe('')
+      expect(dayButton(31)).toHaveClass(dayClass('bar'))
+    })
+
+    it('shows the hidden day axis only in the chart', () => {
+      const { rerenderStage } = renderStage()
+      const axis = stagePart('axis')
+      expect(axis).toHaveAttribute('aria-hidden', 'true')
+      expect([...axis.children].map((tick) => tick.textContent)).toEqual(['1', '6', '11', '16', '21', '26', '31'])
+      expect(axis).not.toHaveClass(stageClass('axis-visible'))
+      rerenderStage({ view: 'chart' })
+      expect(stagePart('axis')).toHaveClass(stageClass('axis-visible'))
+    })
+
+    it('fades the weekday header out in the chart', () => {
+      const { rerenderStage } = renderStage()
+      const weekdays = stagePart('weekdays')
+      expect(weekdays).toHaveAttribute('aria-hidden', 'true')
+      expect(weekdays).toHaveTextContent('LMMJVSD')
+      expect(weekdays).not.toHaveClass(stageClass('faded'))
+      rerenderStage({ view: 'chart' })
+      expect(weekdays).toHaveClass(stageClass('faded'))
     })
   })
 

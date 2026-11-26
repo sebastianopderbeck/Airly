@@ -1,7 +1,7 @@
 import type { Flight } from '../api/types'
 import type { DayState } from './monthPrices'
 
-const WEEKDAY_NAMES: readonly string[] = [
+export const WEEKDAY_NAMES: readonly string[] = [
   'Domingo',
   'Lunes',
   'Martes',
