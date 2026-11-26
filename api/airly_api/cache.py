@@ -4,6 +4,8 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from airly_api.models import DayResult
 
 CACHEABLE_STATUSES = frozenset({"ok", "empty"})
@@ -53,7 +55,10 @@ class DayCache:
         payload_json, stored_at = row
         if not allow_expired and self._now() - dt.datetime.fromisoformat(stored_at) > self._ttl:
             return None
-        return DayResult.model_validate_json(payload_json)
+        try:
+            return DayResult.model_validate_json(payload_json)
+        except ValidationError:
+            return None
 
     def put(self, key: str, result: DayResult) -> None:
         if result.status not in CACHEABLE_STATUSES:

@@ -1,4 +1,5 @@
 import datetime as dt
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -66,6 +67,17 @@ def test_get_keeps_result_at_ttl_boundary(cache: DayCache, clock: FakeClock) -> 
     cache.put("k", result)
     clock.advance(dt.timedelta(hours=6))
     assert cache.get("k") == result
+
+
+@pytest.mark.parametrize("payload", ['{"date": "2027-03-06", "status": "unknown"}', "not json"])
+def test_get_treats_unreadable_payload_as_miss(cache: DayCache, tmp_path: Path, payload: str) -> None:
+    with sqlite3.connect(tmp_path / "nested" / "cache.db") as connection:
+        connection.execute(
+            "INSERT INTO day_results (key, payload_json, fetched_at) VALUES (?, ?, ?)",
+            ("k", payload, START.isoformat()),
+        )
+    assert cache.get("k") is None
+    assert cache.get("k", allow_expired=True) is None
 
 
 def test_put_overwrites(cache: DayCache) -> None:
