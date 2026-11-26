@@ -82,3 +82,5 @@ export const fetchPlaces = (query: string, signal?: AbortSignal): Promise<Place[
 
 export const fetchFx = (signal?: AbortSignal): Promise<FxResponse> =>
   request<FxResponse>('/api/fx/usd-ars', signal)
+
+export const errorCodeOf = (error: unknown): ApiErrorCode => (error instanceof ApiError ? error.code : 'UNKNOWN')

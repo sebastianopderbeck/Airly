@@ -1,0 +1,22 @@
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.line {
+  margin: 0;
+}
+
+.refresh {
+  padding: 0 var(--space-1);
+  color: var(--color-primary);
+}
+
+.warning {
+  margin: 0;
+  color: var(--color-price-mid);
+  font-weight: 600;
+}

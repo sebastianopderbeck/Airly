@@ -1,5 +1,12 @@
+import type { ApiErrorCode, MonthResponse } from '../api/types'
+
 const MS_PER_MINUTE = 60_000
 const MINUTES_PER_HOUR = 60
+const BLOCKED_CODE: ApiErrorCode = 'PROVIDER_BLOCKED'
+
+export const STALE_PRICES_NOTICE = 'Google bloqueó la búsqueda; mostrando precios guardados'
+
+export const isProviderBlocked = (errorCode: ApiErrorCode | null): boolean => errorCode === BLOCKED_CODE
 
 export const formatFreshness = (fetchedAt: string | null, now: Date): string | null => {
   if (fetchedAt === null) return null
@@ -8,3 +15,6 @@ export const formatFreshness = (fetchedAt: string | null, now: Date): string | n
   if (minutes < MINUTES_PER_HOUR) return `Precios de hace ${minutes} min`
   return `Precios de hace ${Math.floor(minutes / MINUTES_PER_HOUR)} h`
 }
+
+export const afterFailedRefresh = (month: MonthResponse, errorCode: ApiErrorCode): MonthResponse =>
+  isProviderBlocked(errorCode) ? { ...month, stale: true } : month

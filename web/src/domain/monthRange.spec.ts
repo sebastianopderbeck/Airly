@@ -1,5 +1,6 @@
 import {
   WEEKDAY_HEADERS,
+  adjacentMonth,
   allowedMonths,
   currentMonth,
   isAllowedMonth,
@@ -51,5 +52,13 @@ describe('monthRange', () => {
     expect(march[30]).toEqual({ date: '2027-03-31', column: 2, row: 4 })
     expect(monthGrid('2027-04')[0]?.column).toBe(3)
     expect(monthGrid('2027-02')).toHaveLength(28)
+  })
+
+  it('returns the adjacent month only inside the allowed range', () => {
+    expect(adjacentMonth('2027-03', 1, today)).toBe('2027-04')
+    expect(adjacentMonth('2027-03', -1, today)).toBe('2027-02')
+    expect(adjacentMonth('2026-12', -1, today)).toBe('2026-11')
+    expect(adjacentMonth('2026-11', -1, today)).toBeNull()
+    expect(adjacentMonth('2027-10', 1, today)).toBeNull()
   })
 })

@@ -32,10 +32,13 @@ const SearchBar = ({
   isSearching,
   onSubmit,
 }: SearchBarProps): React.JSX.Element => {
-  const [origin, setOrigin] = useState<Endpoint>({ place: from, code: fromCode })
-  const [destination, setDestination] = useState<Endpoint>({ place: to, code: toCode })
+  const [pickedOrigin, setOrigin] = useState<Endpoint | null>(null)
+  const [pickedDestination, setDestination] = useState<Endpoint | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(month)
   const months = useMemo(() => allowedMonths(today), [today])
+
+  const origin = pickedOrigin ?? { place: from, code: fromCode }
+  const destination = pickedDestination ?? { place: to, code: toCode }
 
   const originCode = origin.code
   const destinationCode = destination.code

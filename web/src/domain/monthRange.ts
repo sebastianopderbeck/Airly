@@ -56,6 +56,11 @@ export const allowedMonths = (today: Date): string[] => {
 
 export const isAllowedMonth = (month: string, today: Date): boolean => allowedMonths(today).includes(month)
 
+export const adjacentMonth = (month: string, step: 1 | -1, today: Date): string | null => {
+  const candidate = shiftMonth(month, step)
+  return isAllowedMonth(candidate, today) ? candidate : null
+}
+
 export const monthLabel = (month: string): string => {
   const { year, monthIndex } = parseMonth(month)
   return `${MONTH_NAMES[monthIndex]} ${year}`

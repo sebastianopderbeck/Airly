@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchFx, fetchMonth, fetchPlaces } from './client'
+import { ApiError, errorCodeOf, fetchFx, fetchMonth, fetchPlaces } from './client'
 import { makeFx, makeMonth } from '../test/fixtures'
 
 const jsonResponse = (body: unknown, status = 200): Response =>
@@ -76,5 +76,16 @@ describe('fetchFx', () => {
     const fetchMock = stubFetch(async () => jsonResponse(makeFx()))
     await expect(fetchFx()).resolves.toEqual(makeFx())
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/fx/usd-ars')
+  })
+})
+
+describe('errorCodeOf', () => {
+  it('returns the code of an api error', () => {
+    expect(errorCodeOf(new ApiError('PROVIDER_BLOCKED', 503, 'blocked'))).toBe('PROVIDER_BLOCKED')
+  })
+
+  it('returns UNKNOWN for any other error', () => {
+    expect(errorCodeOf(new SyntaxError('bad json'))).toBe('UNKNOWN')
+    expect(errorCodeOf('boom')).toBe('UNKNOWN')
   })
 })

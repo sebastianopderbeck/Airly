@@ -1,5 +1,5 @@
 import { makeFlight } from '../test/fixtures'
-import { formatPrice, isCurrencyCode, priceIn } from './currency'
+import { displayCurrency, formatPrice, isCurrencyCode, priceIn, selectableCurrency } from './currency'
 
 const rates = { tarjeta: 1550, oficial: 1190 }
 const domesticFlight = makeFlight({
@@ -38,5 +38,27 @@ describe('isCurrencyCode', () => {
     expect(isCurrencyCode('USD')).toBe(true)
     expect(isCurrencyCode('ARS')).toBe(true)
     expect(isCurrencyCode('EUR')).toBe(false)
+  })
+})
+
+describe('displayCurrency', () => {
+  it('keeps the requested currency when rates are known', () => {
+    expect(displayCurrency('ARS', rates)).toBe('ARS')
+    expect(displayCurrency('USD', rates)).toBe('USD')
+  })
+
+  it('shows dollars while rates are missing', () => {
+    expect(displayCurrency('ARS', null)).toBe('USD')
+  })
+})
+
+describe('selectableCurrency', () => {
+  it('keeps the requested currency while the quote is available', () => {
+    expect(selectableCurrency('ARS', false)).toBe('ARS')
+  })
+
+  it('falls back to dollars when the quote is unavailable', () => {
+    expect(selectableCurrency('ARS', true)).toBe('USD')
+    expect(selectableCurrency('USD', true)).toBe('USD')
   })
 })

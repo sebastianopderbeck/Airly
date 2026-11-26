@@ -7,6 +7,22 @@ import SearchBar from './SearchBar'
 const TODAY = new Date(2026, 10, 26)
 
 const madrid: Place = { type: 'city', code: 'MAD', name: 'Madrid', airports: ['MAD'], country: 'ES' }
+const buenosAires: Place = { type: 'city', code: 'BUE', name: 'Buenos Aires', airports: ['EZE', 'AEP'], country: 'AR' }
+const barajas: Place = { type: 'airport', code: 'MAD', name: 'Madrid Barajas', airports: ['MAD'], country: 'ES' }
+
+type SearchBarProps = React.ComponentProps<typeof SearchBar>
+
+const barProps = (overrides: Partial<SearchBarProps> = {}): SearchBarProps => ({
+  from: null,
+  to: null,
+  fromCode: 'BUE',
+  toCode: null,
+  month: '2026-11',
+  today: TODAY,
+  isSearching: false,
+  onSubmit: vi.fn(),
+  ...overrides,
+})
 
 const renderBar = (overrides: Partial<React.ComponentProps<typeof SearchBar>> = {}) => {
   const onSubmit = vi.fn()
@@ -75,5 +91,40 @@ describe('SearchBar', () => {
   it('shows the code as fallback when there is no place object', () => {
     renderBar({ toCode: 'MAD' })
     expect(screen.getByRole('combobox', { name: 'Destino' })).toHaveValue('MAD')
+  })
+
+  it('shows the places once they are resolved', () => {
+    const { rerender } = render(
+      <AppProviders>
+        <SearchBar {...barProps({ toCode: 'MAD' })} />
+      </AppProviders>,
+    )
+    rerender(
+      <AppProviders>
+        <SearchBar {...barProps({ toCode: 'MAD', from: buenosAires, to: barajas })} />
+      </AppProviders>,
+    )
+    expect(screen.getByRole('combobox', { name: 'Origen' })).toHaveValue('Buenos Aires · BUE')
+    expect(screen.getByRole('combobox', { name: 'Destino' })).toHaveValue('Madrid Barajas · MAD')
+  })
+
+  it('keeps the place picked by the user when the resolved places arrive', async () => {
+    const onSubmit = vi.fn()
+    const { rerender } = render(
+      <AppProviders>
+        <SearchBar {...barProps({ toCode: 'LIS', onSubmit })} />
+      </AppProviders>,
+    )
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Destino' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Destino' }), 'mad')
+    await userEvent.click(await screen.findByRole('option', { name: 'Madrid · MAD' }))
+    rerender(
+      <AppProviders>
+        <SearchBar {...barProps({ toCode: 'LIS', from: buenosAires, onSubmit })} />
+      </AppProviders>,
+    )
+    expect(screen.getByRole('combobox', { name: 'Destino' })).toHaveValue('Madrid · MAD')
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+    expect(onSubmit).toHaveBeenCalledWith({ from: 'BUE', to: 'MAD', month: '2026-11' })
   })
 })

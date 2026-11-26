@@ -1,4 +1,5 @@
-import { formatFreshness } from './freshness'
+import { makeMonth } from '../test/fixtures'
+import { STALE_PRICES_NOTICE, afterFailedRefresh, formatFreshness, isProviderBlocked } from './freshness'
 
 const now = new Date('2026-11-26T18:00:00Z')
 
@@ -21,5 +22,32 @@ describe('formatFreshness', () => {
 
   it('treats future timestamps as just updated', () => {
     expect(formatFreshness('2026-11-26T18:05:00Z', now)).toBe('Precios recién actualizados')
+  })
+})
+
+describe('isProviderBlocked', () => {
+  it('recognizes only the Google block', () => {
+    expect(isProviderBlocked('PROVIDER_BLOCKED')).toBe(true)
+    expect(isProviderBlocked('NETWORK')).toBe(false)
+    expect(isProviderBlocked(null)).toBe(false)
+  })
+})
+
+describe('afterFailedRefresh', () => {
+  it('keeps the saved prices and flags them as stale when Google blocks the refresh', () => {
+    const month = makeMonth()
+    expect(afterFailedRefresh(month, 'PROVIDER_BLOCKED')).toEqual({ ...month, stale: true })
+  })
+
+  it('keeps the month untouched for any other failure', () => {
+    const month = makeMonth()
+    expect(afterFailedRefresh(month, 'NETWORK')).toBe(month)
+    expect(afterFailedRefresh(month, 'UNKNOWN')).toBe(month)
+  })
+})
+
+describe('STALE_PRICES_NOTICE', () => {
+  it('explains that the prices shown are the saved ones', () => {
+    expect(STALE_PRICES_NOTICE).toBe('Google bloqueó la búsqueda; mostrando precios guardados')
   })
 })

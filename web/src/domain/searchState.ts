@@ -42,6 +42,9 @@ const isRealDay = (value: string): boolean => {
 const parseDayParam = (value: string | null, month: string): string | null =>
   value !== null && DAY_FORMAT.test(value) && value.startsWith(`${month}-`) && isRealDay(value) ? value : null
 
+export const searchableDestination = (from: string, to: string | null): string | null =>
+  to !== null && to !== from ? to : null
+
 export const parseSearchState = (query: string, today: Date): SearchState => {
   const params = new URLSearchParams(query)
   const month = parseMonthParam(params.get('month'), today)

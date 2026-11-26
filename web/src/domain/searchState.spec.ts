@@ -1,5 +1,5 @@
 import { DEFAULT_FILTERS } from './flightFilters'
-import { parseSearchState, serializeSearchState } from './searchState'
+import { parseSearchState, searchableDestination, serializeSearchState } from './searchState'
 import type { SearchState } from './searchState'
 
 const today = new Date(2026, 10, 26)
@@ -67,5 +67,19 @@ describe('searchState', () => {
 
   it('accepts a leading question mark', () => {
     expect(parseSearchState('?view=chart', today).view).toBe('chart')
+  })
+})
+
+describe('searchableDestination', () => {
+  it('returns the destination when it differs from the origin', () => {
+    expect(searchableDestination('BUE', 'MAD')).toBe('MAD')
+  })
+
+  it('returns null without a destination', () => {
+    expect(searchableDestination('BUE', null)).toBeNull()
+  })
+
+  it('returns null when the destination equals the origin', () => {
+    expect(searchableDestination('BUE', 'BUE')).toBeNull()
   })
 })

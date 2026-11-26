@@ -10,6 +10,8 @@ export interface FxRates {
 
 const CURRENCY_CODES: readonly string[] = ['USD', 'ARS']
 
+const BASE_CURRENCY: CurrencyCode = 'USD'
+
 const CURRENCY_PREFIX: Record<CurrencyCode, string> = { USD: 'US$ ', ARS: '$ ' }
 
 const amountFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0, useGrouping: 'always' })
@@ -24,3 +26,9 @@ export const priceIn = (flight: Flight, currency: CurrencyCode, rates: FxRates |
 
 export const formatPrice = (amount: number, currency: CurrencyCode): string =>
   `${CURRENCY_PREFIX[currency]}${amountFormat.format(amount).replace(/[\s  ]/g, ' ')}`
+
+export const displayCurrency = (requested: CurrencyCode, rates: FxRates | null): CurrencyCode =>
+  rates === null ? BASE_CURRENCY : requested
+
+export const selectableCurrency = (requested: CurrencyCode, isFxUnavailable: boolean): CurrencyCode =>
+  isFxUnavailable ? BASE_CURRENCY : requested
