@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { DayResult, Flight, Leg, MonthResponse } from '../../api/types'
@@ -225,13 +225,66 @@ describe('MonthView', () => {
   })
 
   it('keeps the saved prices and warns when Google blocks a refresh', async () => {
-    renderMonthView({
+    const { fetchMock, queryClient } = renderMonthView({
       month: (params) => (params.get('refresh') === 'true' ? blockedReply() : jsonResponse(marchMonth())),
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Actualizar' }))
+    const refresh = await screen.findByRole('button', { name: 'Actualizar' })
+    const dataVersion = queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt
+    await userEvent.click(refresh)
     expect(await screen.findByText('Google bloqueó la búsqueda; mostrando precios guardados')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
+    expect(queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt).toBe(dataVersion)
+    expect(requestsTo(fetchMock, '/api/month')).toHaveLength(2)
+  })
+
+  it.each([
+    ['a server error', (): Promise<Response> => Promise.resolve(jsonResponse({ message: 'boom' }, 502))],
+    ['a network error', (): Promise<Response> => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('keeps the saved prices and says the refresh failed after %s', async (_, failedRefresh) => {
+    const { fetchMock, queryClient } = renderMonthView({
+      month: (params) => (params.get('refresh') === 'true' ? failedRefresh() : jsonResponse(marchMonth())),
+    })
+    const refresh = await screen.findByRole('button', { name: 'Actualizar' })
+    const dataVersion = queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt
+    await userEvent.click(refresh)
+    expect(await screen.findByText('No se pudo actualizar; mostrando precios guardados')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Actualizar' }).parentElement).toHaveTextContent(
+      'Precios de hace 2 h · Actualizar',
+    )
+    expect(queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt).toBe(dataVersion)
+    expect(requestsTo(fetchMock, '/api/month')).toHaveLength(2)
+  })
+
+  it('drops the failed refresh notice when newer prices arrive another way', async () => {
+    const { queryClient } = renderMonthView({
+      month: (params) =>
+        params.get('refresh') === 'true' ? jsonResponse({ message: 'boom' }, 502) : jsonResponse(marchMonth()),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText('No se pudo actualizar; mostrando precios guardados')).toBeInTheDocument()
+    act(() => {
+      queryClient.setQueryData(MARCH_KEY, marchMonth(hoursAgo(0)))
+    })
+    expect(await screen.findByText(/^Precios recién actualizados/)).toBeInTheDocument()
+    expect(screen.queryByText('No se pudo actualizar; mostrando precios guardados')).not.toBeInTheDocument()
+  })
+
+  it('clears the failed refresh notice once a later refresh succeeds', async () => {
+    const refreshes = replies(
+      () => jsonResponse({ message: 'boom' }, 502),
+      () => jsonResponse(marchMonth(hoursAgo(0))),
+    )
+    renderMonthView({
+      month: (params) => (params.get('refresh') === 'true' ? refreshes() : jsonResponse(marchMonth())),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText('No se pudo actualizar; mostrando precios guardados')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText(/^Precios recién actualizados/)).toBeInTheDocument()
+    expect(screen.queryByText('No se pudo actualizar; mostrando precios guardados')).not.toBeInTheDocument()
   })
 
   it('blocked shows message and retry', async () => {

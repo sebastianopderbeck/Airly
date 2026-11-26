@@ -28,7 +28,11 @@ export interface MonthViewProps {
 }
 
 const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthViewProps): React.JSX.Element => {
-  const { query, refresh, isRefreshing } = useMonthFlights({ from: state.from, to: state.to, month: state.month })
+  const { query, refresh, isRefreshing, refreshError } = useMonthFlights({
+    from: state.from,
+    to: state.to,
+    month: state.month,
+  })
   const currency = displayCurrency(state.currency, rates)
   const { summaries, thresholds, cheapest, range, toPrice } = useMonthSummary({
     data: query.data,
@@ -98,6 +102,7 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
           <FreshnessNote
             fetchedAt={fetchedAt}
             stale={query.data?.stale ?? false}
+            refreshError={refreshError}
             isRefreshing={isRefreshing}
             onRefresh={refresh}
           />

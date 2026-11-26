@@ -1,5 +1,10 @@
-import { makeMonth } from '../test/fixtures'
-import { STALE_PRICES_NOTICE, afterFailedRefresh, formatFreshness, isProviderBlocked } from './freshness'
+import {
+  REFRESH_FAILED_NOTICE,
+  STALE_PRICES_NOTICE,
+  formatFreshness,
+  freshnessNotice,
+  isProviderBlocked,
+} from './freshness'
 
 const now = new Date('2026-11-26T18:00:00Z')
 
@@ -33,21 +38,37 @@ describe('isProviderBlocked', () => {
   })
 })
 
-describe('afterFailedRefresh', () => {
-  it('keeps the saved prices and flags them as stale when Google blocks the refresh', () => {
-    const month = makeMonth()
-    expect(afterFailedRefresh(month, 'PROVIDER_BLOCKED')).toEqual({ ...month, stale: true })
+describe('freshnessNotice', () => {
+  it('has no notice for fresh prices without a failed refresh', () => {
+    expect(freshnessNotice(false, null)).toBeNull()
   })
 
-  it('keeps the month untouched for any other failure', () => {
-    const month = makeMonth()
-    expect(afterFailedRefresh(month, 'NETWORK')).toBe(month)
-    expect(afterFailedRefresh(month, 'UNKNOWN')).toBe(month)
+  it('warns that the prices are saved when the month came back stale', () => {
+    expect(freshnessNotice(true, null)).toBe(STALE_PRICES_NOTICE)
+  })
+
+  it('blames Google when the refresh was blocked', () => {
+    expect(freshnessNotice(false, 'PROVIDER_BLOCKED')).toBe(STALE_PRICES_NOTICE)
+  })
+
+  it('says the refresh failed for any other error', () => {
+    expect(freshnessNotice(false, 'NETWORK')).toBe(REFRESH_FAILED_NOTICE)
+    expect(freshnessNotice(false, 'UNKNOWN')).toBe(REFRESH_FAILED_NOTICE)
+  })
+
+  it('reports the latest failed refresh over an older stale month', () => {
+    expect(freshnessNotice(true, 'NETWORK')).toBe(REFRESH_FAILED_NOTICE)
   })
 })
 
 describe('STALE_PRICES_NOTICE', () => {
   it('explains that the prices shown are the saved ones', () => {
     expect(STALE_PRICES_NOTICE).toBe('Google bloqueó la búsqueda; mostrando precios guardados')
+  })
+})
+
+describe('REFRESH_FAILED_NOTICE', () => {
+  it('says the refresh failed and the saved prices are kept', () => {
+    expect(REFRESH_FAILED_NOTICE).toBe('No se pudo actualizar; mostrando precios guardados')
   })
 })
