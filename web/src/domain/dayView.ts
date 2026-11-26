@@ -35,7 +35,7 @@ export interface DayViewInput {
 
 const LOADING_BAR_PERCENT = 100
 
-const missingSummary = (date: string): DaySummary => ({ date, state: 'none', minPrice: null, flights: [] })
+const missingSummary = (date: string): DaySummary => ({ date, state: 'none', minPrice: null, flights: [], unpricedFlights: [] })
 
 const levelOf = (price: number | null, thresholds: LevelThresholds | null): PriceLevel | null =>
   price === null || thresholds === null ? null : priceLevel(price, thresholds)

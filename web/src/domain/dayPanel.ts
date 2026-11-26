@@ -1,3 +1,4 @@
+import type { BagCost } from './bagCost'
 import type { BaggageStatus } from './baggagePolicy'
 import type { DaySummary } from './monthPrices'
 
@@ -10,13 +11,21 @@ export interface BaggageBadge {
 
 export const INITIAL_VISIBLE_FLIGHTS = 10
 
-const BAGGAGE_BADGES: Record<BaggageStatus, BaggageBadge> = {
-  included: { tone: 'positive', label: 'Valija incluida · est.' },
-  notIncluded: { tone: 'negative', label: 'Sin valija · est.' },
-  unknown: { tone: 'neutral', label: 'Valija: sin dato · est.' },
+export const baggageBadge = (
+  cost: BagCost,
+  status: BaggageStatus,
+  withBag: boolean,
+  feeLabel: string | null,
+): BaggageBadge => {
+  if (cost.kind === 'included') return { tone: 'positive', label: 'Valija incluida · est.' }
+  if (cost.kind === 'fee' && feeLabel !== null) {
+    return withBag
+      ? { tone: 'positive', label: `Incluye valija (+${feeLabel}) · est.` }
+      : { tone: 'neutral', label: `Valija +${feeLabel} · est.` }
+  }
+  if (status === 'notIncluded') return { tone: 'negative', label: 'Sin valija · est.' }
+  return { tone: 'neutral', label: 'Valija: sin dato · est.' }
 }
-
-export const baggageBadge = (status: BaggageStatus): BaggageBadge => BAGGAGE_BADGES[status]
 
 export const visibleFlights = <T>(flights: readonly T[], isExpanded: boolean): T[] =>
   isExpanded ? [...flights] : flights.slice(0, INITIAL_VISIBLE_FLIGHTS)

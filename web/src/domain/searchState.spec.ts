@@ -8,7 +8,7 @@ const sample: SearchState = {
   from: 'EZE',
   to: 'MAD',
   month: '2027-03',
-  filters: { stops: 'direct', bagIncluded: true },
+  filters: { stops: 'direct', withBag: true },
   view: 'chart',
   currency: 'ARS',
   day: '2027-03-06',
@@ -48,8 +48,8 @@ describe('searchState', () => {
 
   it('normalizes invalid filters, view and currency', () => {
     expect(parseSearchState('stops=x', today).filters.stops).toBe('upToOne')
-    expect(parseSearchState('bag=1', today).filters.bagIncluded).toBe(true)
-    expect(parseSearchState('bag=yes', today).filters.bagIncluded).toBe(false)
+    expect(parseSearchState('bag=1', today).filters.withBag).toBe(true)
+    expect(parseSearchState('bag=yes', today).filters.withBag).toBe(false)
     expect(parseSearchState('view=pie', today).view).toBe('calendar')
     expect(parseSearchState('cur=EUR', today).currency).toBe('USD')
   })

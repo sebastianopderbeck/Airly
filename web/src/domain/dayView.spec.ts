@@ -8,6 +8,7 @@ const summary = (date: string, state: DaySummary['state'], minPrice: number | nu
   state,
   minPrice,
   flights: [],
+  unpricedFlights: [],
 })
 
 const summaries: DaySummary[] = [

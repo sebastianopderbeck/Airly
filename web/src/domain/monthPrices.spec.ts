@@ -3,7 +3,7 @@ import { DEFAULT_FILTERS } from './flightFilters'
 import { cheapestDay, oldestFetchedAt, summarizeMonth } from './monthPrices'
 import type { DaySummary } from './monthPrices'
 
-const identity = (flight: { price: number }): number => flight.price
+const identity = (flight: { price: number }): number | null => flight.price
 
 describe('summarizeMonth', () => {
   it('maps day statuses to states', () => {
@@ -41,6 +41,32 @@ describe('summarizeMonth', () => {
     const [summary] = summarizeMonth([makeDay({ flights })], DEFAULT_FILTERS, (flight) => flight.price * 10)
     expect(summary?.minPrice).toBe(5000)
   })
+
+  it('ignores unpriced flights for the minimum and lists them apart', () => {
+    const flights = [makeFlight({ id: 'a', price: 700 }), makeFlight({ id: 'b', price: 500 })]
+    const [summary] = summarizeMonth([makeDay({ flights })], DEFAULT_FILTERS, (flight) =>
+      flight.id === 'b' ? null : flight.price,
+    )
+    expect(summary?.state).toBe('ok')
+    expect(summary?.minPrice).toBe(700)
+    expect(summary?.flights.map((flight) => flight.id)).toEqual(['a'])
+    expect(summary?.unpricedFlights.map((flight) => flight.id)).toEqual(['b'])
+  })
+
+  it('marks a day with only unpriced flights as none', () => {
+    const flights = [makeFlight({ id: 'a' }), makeFlight({ id: 'b' })]
+    const [summary] = summarizeMonth([makeDay({ flights })], DEFAULT_FILTERS, () => null)
+    expect(summary?.state).toBe('none')
+    expect(summary?.minPrice).toBeNull()
+    expect(summary?.flights).toEqual([])
+    expect(summary?.unpricedFlights).toHaveLength(2)
+  })
+
+  it('keeps unpriced flights out when they fail the stops filter', () => {
+    const flights = [makeFlight({ stops: 1 })]
+    const [summary] = summarizeMonth([makeDay({ flights })], { ...DEFAULT_FILTERS, stops: 'direct' }, () => null)
+    expect(summary?.unpricedFlights).toEqual([])
+  })
 })
 
 const summary = (date: string, minPrice: number | null, state: DaySummary['state'] = 'ok'): DaySummary => ({
@@ -48,6 +74,7 @@ const summary = (date: string, minPrice: number | null, state: DaySummary['state
   state,
   minPrice,
   flights: [],
+  unpricedFlights: [],
 })
 
 describe('cheapestDay', () => {

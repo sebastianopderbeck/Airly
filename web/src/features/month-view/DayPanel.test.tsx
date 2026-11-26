@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Flight } from '../../api/types'
+import type { BagCost } from '../../domain/bagCost'
+import type { BaggageStatus } from '../../domain/baggagePolicy'
+import { baggageBadge } from '../../domain/dayPanel'
 import type { DaySummary } from '../../domain/monthPrices'
 import { makeFlight } from '../../test/fixtures'
 import DayPanel from './DayPanel'
@@ -14,6 +17,7 @@ const summaryOf = (flights: Flight[], state: DaySummary['state'] = 'ok'): DaySum
   state,
   minPrice: flights[0]?.price ?? null,
   flights,
+  unpricedFlights: [],
 })
 
 const flightsOf = (count: number): Flight[] =>
@@ -48,13 +52,28 @@ describe('DayPanel', () => {
     expect(screen.getByText('US$ 520')).toBeInTheDocument()
   })
 
-  it('badges baggage by status', () => {
-    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" baggage="included" />)
+  it('badges baggage by cost and status', () => {
+    const badge = (cost: BagCost, status: BaggageStatus, withBag = false, feeLabel: string | null = null) =>
+      baggageBadge(cost, status, withBag, feeLabel)
+    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'included' }, 'included')} />)
     expect(screen.getByText('Valija incluida · est.')).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" baggage="notIncluded" />)
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'unknown' }, 'notIncluded')} />)
     expect(screen.getByText('Sin valija · est.')).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" baggage="unknown" />)
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" badge={badge({ kind: 'unknown' }, 'unknown')} />)
     expect(screen.getByText('Valija: sin dato · est.')).toBeInTheDocument()
+  })
+
+  it('shows the fee with the filter off and the total with it on', () => {
+    const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
+    const toFee = () => 70
+    const { unmount } = render(
+      <DayPanel summary={summaryOf([american])} toPrice={() => 520} toFee={toFee} withBag={false} currency="USD" />,
+    )
+    expect(screen.getByText('Valija +US$ 70 · est.')).toBeInTheDocument()
+    unmount()
+    render(<DayPanel summary={summaryOf([american])} toPrice={() => 590} toFee={toFee} withBag currency="USD" />)
+    expect(screen.getByText('Incluye valija (+US$ 70) · est.')).toBeInTheDocument()
+    expect(screen.getByText('US$ 590')).toBeInTheDocument()
   })
 
   it('estimates baggage per flight from its airlines', () => {

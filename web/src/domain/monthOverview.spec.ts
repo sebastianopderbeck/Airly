@@ -4,7 +4,7 @@ import { DEFAULT_FILTERS } from './flightFilters'
 import type { DaySummary } from './monthPrices'
 import { isMonthOver, monthOverview, selectedDate, summaryOn } from './monthOverview'
 
-const byUsd = (flight: Flight): number => flight.price
+const byUsd = (flight: Flight): number | null => flight.price
 
 const days = [
   makeDay({ date: '2027-03-04', status: 'past', fetchedAt: null, flights: [] }),
@@ -19,9 +19,19 @@ const summary = (date: string, state: DaySummary['state']): DaySummary => ({
   state,
   minPrice: null,
   flights: [],
+  unpricedFlights: [],
 })
 
 describe('monthOverview', () => {
+  it('ignores days whose flights are all unpriced', () => {
+    const overview = monthOverview(days, DEFAULT_FILTERS, (flight) => (flight.id === 'b' ? null : flight.price))
+    expect(overview.summaries.map((item) => item.minPrice)).toEqual([null, 700, null, null, 610])
+    expect(overview.summaries[2]?.state).toBe('none')
+    expect(overview.cheapest?.date).toBe('2027-03-08')
+    expect(overview.range).toEqual({ min: 610, max: 700 })
+    expect(overview.thresholds).toEqual({ low: 610, mid: 700 })
+  })
+
   it('summarizes the days and finds the cheapest one', () => {
     const overview = monthOverview(days, DEFAULT_FILTERS, byUsd)
     expect(overview.summaries.map((day) => day.state)).toEqual(['past', 'ok', 'ok', 'none', 'ok'])

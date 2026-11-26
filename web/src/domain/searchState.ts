@@ -57,7 +57,7 @@ export const parseSearchState = (query: string, today: Date): SearchState => {
     month,
     filters: {
       stops: isStopsFilter(stops) ? stops : DEFAULT_FILTERS.stops,
-      bagIncluded: params.get('bag') === '1',
+      withBag: params.get('bag') === '1',
     },
     view: isViewMode(view) ? view : DEFAULT_VIEW,
     currency: isCurrencyCode(currency) ? currency : DEFAULT_CURRENCY,
@@ -70,7 +70,7 @@ export const serializeSearchState = (state: SearchState): string => {
   if (state.to !== null) params.set('to', state.to)
   params.set('month', state.month)
   params.set('stops', state.filters.stops)
-  params.set('bag', state.filters.bagIncluded ? '1' : '0')
+  params.set('bag', state.filters.withBag ? '1' : '0')
   params.set('view', state.view)
   params.set('cur', state.currency)
   if (state.day !== null) params.set('day', state.day)

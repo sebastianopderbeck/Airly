@@ -35,7 +35,7 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
     month: state.month,
   })
   const currency = displayCurrency(state.currency, rates)
-  const { summaries, thresholds, cheapest, range, toPrice } = useMonthSummary({
+  const { summaries, thresholds, cheapest, range, toPrice, toFee } = useMonthSummary({
     data: query.data,
     filters: state.filters,
     currency,
@@ -93,7 +93,13 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
       <EmptyState icon="📅" title="No quedan días para consultar en este mes. Probá con el siguiente." />
     </Card>
   ) : (
-    <DayPanel summary={summaryOn(summaries, dayDate)} toPrice={toPrice} currency={currency} />
+    <DayPanel
+      summary={summaryOn(summaries, dayDate)}
+      toPrice={toPrice}
+      toFee={toFee}
+      withBag={state.filters.withBag}
+      currency={currency}
+    />
   )
 
   return (

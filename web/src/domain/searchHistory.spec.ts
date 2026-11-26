@@ -12,6 +12,6 @@ describe('historyModeFor', () => {
     expect(historyModeFor({ view: 'chart' })).toBe('replace')
     expect(historyModeFor({ currency: 'ARS' })).toBe('replace')
     expect(historyModeFor({ day: '2026-11-27' })).toBe('replace')
-    expect(historyModeFor({ filters: { stops: 'direct', bagIncluded: true } })).toBe('replace')
+    expect(historyModeFor({ filters: { stops: 'direct', withBag: true } })).toBe('replace')
   })
 })

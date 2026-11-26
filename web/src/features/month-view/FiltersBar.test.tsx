@@ -21,28 +21,28 @@ describe('FiltersBar', () => {
   it('switches to direct flights', async () => {
     const onChange = renderBar()
     await userEvent.click(screen.getByRole('radio', { name: 'Directo' }))
-    expect(onChange).toHaveBeenCalledWith({ stops: 'direct', bagIncluded: false })
+    expect(onChange).toHaveBeenCalledWith({ stops: 'direct', withBag: false })
   })
 
   it('goes back to up to one stop keeping the bag filter', async () => {
-    const onChange = renderBar({ stops: 'direct', bagIncluded: true })
+    const onChange = renderBar({ stops: 'direct', withBag: true })
     await userEvent.click(screen.getByRole('radio', { name: 'Hasta 1 escala' }))
-    expect(onChange).toHaveBeenCalledWith({ stops: 'upToOne', bagIncluded: true })
+    expect(onChange).toHaveBeenCalledWith({ stops: 'upToOne', withBag: true })
   })
 
   it('turns the bag switch on', async () => {
     const onChange = renderBar()
-    const bag = screen.getByRole('switch', { name: '🧳 Valija incluida (est.)' })
+    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' })
     expect(bag).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(bag)
-    expect(onChange).toHaveBeenCalledWith({ stops: 'upToOne', bagIncluded: true })
+    expect(onChange).toHaveBeenCalledWith({ stops: 'upToOne', withBag: true })
   })
 
   it('turns the bag switch off keeping the stops filter', async () => {
-    const onChange = renderBar({ stops: 'direct', bagIncluded: true })
-    const bag = screen.getByRole('switch', { name: '🧳 Valija incluida (est.)' })
+    const onChange = renderBar({ stops: 'direct', withBag: true })
+    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' })
     expect(bag).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(bag)
-    expect(onChange).toHaveBeenCalledWith({ stops: 'direct', bagIncluded: false })
+    expect(onChange).toHaveBeenCalledWith({ stops: 'direct', withBag: false })
   })
 })

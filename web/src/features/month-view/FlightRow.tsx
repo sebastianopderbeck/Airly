@@ -2,15 +2,14 @@ import { motion } from 'motion/react'
 import type { Variants } from 'motion/react'
 import type { Flight } from '../../api/types'
 import { Badge } from '../../design-system'
-import type { BaggageStatus } from '../../domain/baggagePolicy'
-import { baggageBadge } from '../../domain/dayPanel'
+import type { BaggageBadge } from '../../domain/dayPanel'
 import { airlinesLabel, formatDuration, formatSchedule, formatStops } from '../../domain/flightText'
 import styles from './FlightRow.module.css'
 
 export interface FlightRowProps {
   flight: Flight
   price: string
-  baggage: BaggageStatus
+  badge: BaggageBadge
 }
 
 const ROW_SECONDS = 0.4
@@ -22,8 +21,7 @@ const ROW_VARIANTS: Variants = {
   shown: { opacity: 1, y: 0, transition: { duration: ROW_SECONDS, ease: ROW_EASE } },
 }
 
-const FlightRow = ({ flight, price, baggage }: FlightRowProps): React.JSX.Element => {
-  const badge = baggageBadge(baggage)
+const FlightRow = ({ flight, price, badge }: FlightRowProps): React.JSX.Element => {
   const meta = [formatSchedule(flight), formatDuration(flight.durationMinutes), formatStops(flight)].join(' · ')
 
   return (

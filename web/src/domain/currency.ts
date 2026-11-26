@@ -18,11 +18,14 @@ const amountFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0, 
 
 export const isCurrencyCode = (value: string): value is CurrencyCode => CURRENCY_CODES.includes(value)
 
-export const priceIn = (flight: Flight, currency: CurrencyCode, rates: FxRates | null): number => {
-  if (currency === 'USD' || rates === null) return flight.price
+export const convertUsd = (amountUsd: number, flight: Flight, currency: CurrencyCode, rates: FxRates | null): number => {
+  if (currency === 'USD' || rates === null) return amountUsd
   const rate = isArgentineDomestic(flight) ? rates.oficial : rates.tarjeta
-  return Math.round(flight.price * rate)
+  return Math.round(amountUsd * rate)
 }
+
+export const priceIn = (flight: Flight, currency: CurrencyCode, rates: FxRates | null, extraUsd = 0): number =>
+  convertUsd(flight.price + extraUsd, flight, currency, rates)
 
 export const formatPrice = (amount: number, currency: CurrencyCode): string =>
   `${CURRENCY_PREFIX[currency]}${amountFormat.format(amount).replace(/[\s  ]/g, ' ')}`

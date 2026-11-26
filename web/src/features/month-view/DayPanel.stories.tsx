@@ -31,7 +31,7 @@ const flightsFor = (date: string, count: number): Flight[] =>
 
 const summaryFor = (date: string, state: DaySummary['state'], count: number): DaySummary => {
   const flights = state === 'ok' ? flightsFor(date, count) : []
-  return { date, state, minPrice: flights[0]?.price ?? null, flights }
+  return { date, state, minPrice: flights[0]?.price ?? null, flights, unpricedFlights: [] }
 }
 
 const PanelDemo = ({ flightCount, state, hasSelection }: PanelDemoProps): React.JSX.Element => {

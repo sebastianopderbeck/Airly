@@ -207,10 +207,10 @@ describe('MonthView', () => {
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
 
-  it('bag filter hides notIncluded and unknown', async () => {
+  it('bag filter leaves days without bag data unpriced', async () => {
     const { fetchMock } = renderMonthView()
     expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 640' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('switch', { name: '🧳 Valija incluida (est.)' }))
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
     expect(
       screen.getByRole('button', { name: 'Viernes 12 de marzo, sin vuelos con estos filtros' }),
     ).toBeInTheDocument()

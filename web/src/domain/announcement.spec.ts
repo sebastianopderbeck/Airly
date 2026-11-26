@@ -7,9 +7,10 @@ const priced = (date: string, minPrice: number, flightsCount: number): DaySummar
   state: 'ok',
   minPrice,
   flights: Array.from({ length: flightsCount }, (_, index) => makeFlight({ id: `${date}-${index}` })),
+  unpricedFlights: [],
 })
 
-const empty = (date: string, state: DaySummary['state']): DaySummary => ({ date, state, minPrice: null, flights: [] })
+const empty = (date: string, state: DaySummary['state']): DaySummary => ({ date, state, minPrice: null, flights: [], unpricedFlights: [] })
 
 const saturday = priced('2027-03-06', 520, 1)
 const tuesday = priced('2027-03-09', 612, 3)

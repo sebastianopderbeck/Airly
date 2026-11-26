@@ -16,6 +16,11 @@ describe('formatPrice', () => {
 })
 
 describe('priceIn', () => {
+  it('adds extra dollars before converting', () => {
+    expect(priceIn(makeFlight({ price: 520 }), 'USD', null, 70)).toBe(590)
+    expect(priceIn(makeFlight({ price: 520 }), 'ARS', { tarjeta: 1550, oficial: 1190 }, 70)).toBe(914500)
+  })
+
   it('keeps USD price', () => {
     expect(priceIn(makeFlight({ price: 520 }), 'USD', rates)).toBe(520)
   })

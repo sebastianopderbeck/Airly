@@ -37,10 +37,10 @@ const FiltersBar = ({ filters, onChange }: FiltersBarProps): React.JSX.Element =
       </div>
       <ToggleChip
         role="switch"
-        checked={filters.bagIncluded}
-        onClick={() => onChange({ ...filters, bagIncluded: !filters.bagIncluded })}
+        checked={filters.withBag}
+        onClick={() => onChange({ ...filters, withBag: !filters.withBag })}
       >
-        🧳 Valija incluida (est.)
+        🧳 Precio con valija (est.)
       </ToggleChip>
     </div>
   )

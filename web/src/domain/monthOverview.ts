@@ -22,7 +22,7 @@ const rangeOf = (prices: readonly number[]): PriceRange | null =>
 export const monthOverview = (
   days: readonly DayResult[],
   filters: FlightFilters,
-  toPrice: (flight: Flight) => number,
+  toPrice: (flight: Flight) => number | null,
 ): MonthOverview => {
   const summaries = summarizeMonth(days, filters, toPrice)
   const prices = pricesOf(summaries)

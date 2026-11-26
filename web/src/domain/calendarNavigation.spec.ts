@@ -2,7 +2,7 @@ import { calendarDays, isNavigationKey, navigationTarget, tabStopDate } from './
 import type { DaySummary } from './monthPrices'
 import { monthGrid } from './monthRange'
 
-const past = (date: string): DaySummary => ({ date, state: 'past', minPrice: null, flights: [] })
+const past = (date: string): DaySummary => ({ date, state: 'past', minPrice: null, flights: [], unpricedFlights: [] })
 
 const march = calendarDays(monthGrid('2027-03'), [past('2027-03-01'), past('2027-03-02'), past('2027-03-03')])
 

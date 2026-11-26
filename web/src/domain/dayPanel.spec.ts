@@ -9,7 +9,7 @@ import {
 } from './dayPanel'
 import type { DaySummary } from './monthPrices'
 
-const summary = (state: DaySummary['state']): DaySummary => ({ date: '2027-03-06', state, minPrice: null, flights: [] })
+const summary = (state: DaySummary['state']): DaySummary => ({ date: '2027-03-06', state, minPrice: null, flights: [], unpricedFlights: [] })
 
 describe('dayPanel', () => {
   it('shows ten flights before expanding', () => {
@@ -38,10 +38,27 @@ describe('dayPanel', () => {
     expect(optionsSubtitle(1)).toBe('1 opción · más barato primero')
   })
 
-  it('maps each baggage status to a badge', () => {
-    expect(baggageBadge('included')).toEqual({ tone: 'positive', label: 'Valija incluida · est.' })
-    expect(baggageBadge('notIncluded')).toEqual({ tone: 'negative', label: 'Sin valija · est.' })
-    expect(baggageBadge('unknown')).toEqual({ tone: 'neutral', label: 'Valija: sin dato · est.' })
+  it('maps bag cost and status to the five badges', () => {
+    expect(baggageBadge({ kind: 'included' }, 'included', false, null)).toEqual({
+      tone: 'positive',
+      label: 'Valija incluida · est.',
+    })
+    expect(baggageBadge({ kind: 'fee', usd: 70 }, 'notIncluded', false, 'US$ 70')).toEqual({
+      tone: 'neutral',
+      label: 'Valija +US$ 70 · est.',
+    })
+    expect(baggageBadge({ kind: 'fee', usd: 70 }, 'notIncluded', true, 'US$ 70')).toEqual({
+      tone: 'positive',
+      label: 'Incluye valija (+US$ 70) · est.',
+    })
+    expect(baggageBadge({ kind: 'unknown' }, 'notIncluded', false, null)).toEqual({
+      tone: 'negative',
+      label: 'Sin valija · est.',
+    })
+    expect(baggageBadge({ kind: 'unknown' }, 'unknown', true, null)).toEqual({
+      tone: 'neutral',
+      label: 'Valija: sin dato · est.',
+    })
   })
 
   it('classifies what the panel should render', () => {

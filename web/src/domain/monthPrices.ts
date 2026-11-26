@@ -9,25 +9,46 @@ export interface DaySummary {
   state: DayState
   minPrice: number | null
   flights: Flight[]
+  unpricedFlights: Flight[]
 }
 
-const emptySummary = (date: string, state: DayState): DaySummary => ({ date, state, minPrice: null, flights: [] })
+const emptySummary = (date: string, state: DayState): DaySummary => ({ date, state, minPrice: null, flights: [], unpricedFlights: [] })
 
-const summarizeDay = (day: DayResult, filters: FlightFilters, toPrice: (flight: Flight) => number): DaySummary => {
+interface PricedFlight {
+  flight: Flight
+  price: number
+}
+
+const summarizeDay = (
+  day: DayResult,
+  filters: FlightFilters,
+  toPrice: (flight: Flight) => number | null,
+): DaySummary => {
   if (day.status === 'error') return emptySummary(day.date, 'error')
   if (day.status === 'past') return emptySummary(day.date, 'past')
-  const flights = day.flights
-    .filter((flight) => matchesFilters(flight, filters))
-    .sort((a, b) => toPrice(a) - toPrice(b))
-  const [cheapest] = flights
-  if (cheapest === undefined) return emptySummary(day.date, 'none')
-  return { date: day.date, state: 'ok', minPrice: toPrice(cheapest), flights }
+  const passing = day.flights.filter((flight) => matchesFilters(flight, filters))
+  const priced = passing
+    .flatMap((flight): PricedFlight[] => {
+      const price = toPrice(flight)
+      return price === null ? [] : [{ flight, price }]
+    })
+    .sort((a, b) => a.price - b.price)
+  const unpricedFlights = passing.filter((flight) => toPrice(flight) === null)
+  const [cheapest] = priced
+  if (cheapest === undefined) return { ...emptySummary(day.date, 'none'), unpricedFlights }
+  return {
+    date: day.date,
+    state: 'ok',
+    minPrice: cheapest.price,
+    flights: priced.map(({ flight }) => flight),
+    unpricedFlights,
+  }
 }
 
 export const summarizeMonth = (
   days: readonly DayResult[],
   filters: FlightFilters,
-  toPrice: (flight: Flight) => number,
+  toPrice: (flight: Flight) => number | null,
 ): DaySummary[] => days.map((day) => summarizeDay(day, filters, toPrice))
 
 export const cheapestDay = (summaries: readonly DaySummary[]): DaySummary | null =>
