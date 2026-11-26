@@ -251,7 +251,7 @@ La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frec
 ### Tokens (`design-system/tokens.css`)
 
 Variables CSS con dos niveles:
-- **Primitivos:** escalas `blue`, `navy`, `amber`, `green`, `red`, `neutral`.
+- **Primitivos:** espaciado, radios, tipografía y movimiento. Los colores son solo semánticos.
 - **Semánticos:** cambian según `[data-theme="light" | "dark"]` en `<html>`. Los componentes solo usan los semánticos.
 
 | Token semántico | Índigo claro | Índigo oscuro |
@@ -271,7 +271,7 @@ Variables CSS con dos niveles:
 
 > **Cambio 2026-11-26 (paleta Índigo):** el usuario eligió la opción A del mockup de paletas, que reemplaza a Cielo / Pista nocturna. Los colores de precio no cambian. Si el chequeo de contraste lo exige, los valores se ajustan lo mínimo posible.
 
-Estos valores salen de la demo. Al implementarlos se verifica contraste AA y se ajustan si hace falta.
+Los valores pasaron el chequeo de contraste AA (`npm --prefix web run contrast`) sin ajustes.
 
 Otros tokens:
 - **Tipografía:** Plus Jakarta Sans (400–800) en los dos temas. Escala 11/12/14/16/20/24/32. Precios con `font-variant-numeric: tabular-nums`.

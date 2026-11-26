@@ -17,8 +17,8 @@ const preview: Preview = {
         title: 'Tema',
         icon: 'circlehollow',
         items: [
-          { value: 'light', title: 'Claro (Cielo)' },
-          { value: 'dark', title: 'Oscuro (Pista nocturna)' },
+          { value: 'light', title: 'Claro (Índigo)' },
+          { value: 'dark', title: 'Oscuro (Índigo)' },
         ],
         dynamicTitle: true,
       },
