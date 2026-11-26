@@ -1,0 +1,60 @@
+.loader {
+  position: relative;
+  width: 300px;
+  height: 90px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
+
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.path {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+}
+
+.plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+  offset-path: path('M 30 70 Q 150 -10 270 70');
+  offset-rotate: auto;
+  animation: fly 1.1s ease-in-out infinite;
+}
+
+.label {
+  position: absolute;
+  right: 0;
+  bottom: var(--space-2);
+  left: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-11);
+}
+
+@keyframes fly {
+  from {
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plane {
+    animation: none;
+    offset-distance: 50%;
+  }
+}
