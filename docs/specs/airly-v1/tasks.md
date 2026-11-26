@@ -1171,3 +1171,42 @@ Más tests:
   - **`PriceStage` en modo calendario:** no se ve el eje ni el resumen.
 - [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde.
 - [ ] **Step 5: Commit.** Mensaje: `feat(web): show prices, axis and summary in the bar chart`.
+
+### Task 28: Bienvenida sin destino (R2.9)
+
+**Files:**
+- Create: `web/src/domain/suggestedDestinations.ts` + spec (lista fija; `suggestionsFor(origin: string): Suggestion[]` omite el origen), `web/src/features/welcome/` (`Welcome.tsx`, `RouteDrawAnimation.tsx`, `useSuggestionCycle.ts`, `.module.css`, tests y story)
+- Modify: `MonthView.tsx` (la rama "sin destino" muestra `Welcome` en lugar de `EmptyState`), `App.tsx` (un clic en un chip aplica `to` con la misma lógica de historial que `Buscar`), tests de `App`/`MonthView` que buscaban "Elegí un destino para ver el mes"
+
+**Interfaces:**
+- **`Suggestion { code: string; name: string }`:** lista exacta en este orden: MAD Madrid, MIA Miami, RIO Río de Janeiro, SCL Santiago, NYC Nueva York, ROM Roma, BRC Bariloche, CUN Cancún.
+- **`WelcomeProps { origin: string; onPick: (code: string) => void }`.**
+- **`useSuggestionCycle(count: number, periodMs = 4000, reduced: boolean): number`:**
+  - devuelve el índice activo;
+  - con `reduced` vale siempre 0;
+  - limpia el intervalo al desmontar.
+- **`RouteDrawAnimation`:**
+  - SVG con la ruta punteada de fondo y una ruta encima que se dibuja (`stroke-dashoffset`);
+  - avión sobre `offset-path` que apunta a la derecha, con `offset-rotate: auto`;
+  - pin que cae;
+  - el nombre del destino activo;
+  - ciclo de 4 s sincronizado con el índice;
+  - como la opción 1 del mockup `.superpowers/brainstorm/38533-1795732991/content/sin-destino-animaciones.html`;
+  - tokens Índigo y `prefers-reduced-motion`.
+- **Chips:** son `button` con `aria-pressed={false}`. La clase de "iluminado" va en el chip del índice activo y es solo visual.
+
+- [ ] **Step 1: Tests que fallan.**
+  - **`suggestionsFor`:**
+    - con `'BUE'` devuelve las 8 sugerencias;
+    - con `'MAD'` devuelve 7 sin Madrid;
+    - el orden es el de la lista.
+  - **`useSuggestionCycle`:**
+    - con timers falsos avanza cada 4 s y vuelve a 0 al final;
+    - con `reduced` queda en 0;
+    - limpia el intervalo al desmontar.
+  - **`Welcome`:**
+    - muestra el título y el texto exactos, los chips con su nombre y los tres pasos;
+    - un clic en "Madrid" llama a `onPick('MAD')`.
+  - **`App`:** sin `to`, se ve "¿A dónde querés volar?". Al hacer clic en "Miami", la URL tiene `to=MIA`, el historial creció en 1 y se pidió `/api/month?…destination=MIA`.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde. Verificar con la API real que los 8 códigos resuelven (`curl localhost:8787/api/places?q=<código>`) mientras corre `npm run dev`. No hacer consultas de meses.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): welcome screen with suggested destinations`.
