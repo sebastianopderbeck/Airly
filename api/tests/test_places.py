@@ -46,3 +46,8 @@ def test_flight_serializes_camel_case():
     flight_json = make_flight().model_dump(by_alias=True, mode="json")
     assert {"durationMinutes", "selfTransfer", "bookingUrl"} <= flight_json.keys()
     assert "from" in flight_json["legs"][0]
+
+
+def test_search_ranks_exact_airport_code_first(index):
+    first_airport = next(place for place in index.search("mad") if place.type == "airport")
+    assert first_airport.code == "MAD"

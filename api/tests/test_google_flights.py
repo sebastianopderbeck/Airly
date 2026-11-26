@@ -180,3 +180,12 @@ def test_warns_when_many_results_and_no_nonstop(caplog: pytest.LogCaptureFixture
         make_provider(client).search_day(["EZE"], ["MAD"], DAY)
 
     assert "2027-03-06" in caplog.text
+
+
+def test_maps_unknown_self_transfer_and_layovers_from_live_results() -> None:
+    result = make_nonstop(700).model_copy(update={"self_transfer": None, "layovers": None})
+    flight = to_flight(result, DAY, "https://x", country_of)
+
+    assert flight is not None
+    assert flight.self_transfer is False
+    assert flight.layovers == []

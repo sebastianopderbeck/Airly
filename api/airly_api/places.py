@@ -80,14 +80,29 @@ class PlacesIndex:
             for code, (name, _) in METRO_AREAS.items()
             if code.lower().startswith(needle) or normalize(name).startswith(needle)
         ]
-        airports = [
-            self._airport_place(iata)
-            for iata, info in self._airports.items()
-            if iata.lower().startswith(needle)
-            or normalize(info["city"]).startswith(needle)
-            or needle in normalize(info["name"])
-        ]
+        ranked = sorted(
+            (
+                (rank, iata)
+                for iata, info in self._airports.items()
+                if (rank := self._airport_rank(iata, info, needle)) is not None
+            ),
+            key=lambda entry: entry[0],
+        )
+        airports = [self._airport_place(iata) for _, iata in ranked]
         return (cities + airports)[:limit]
+
+    @staticmethod
+    def _airport_rank(iata: str, info: AirportInfo, needle: str) -> int | None:
+        code = iata.lower()
+        if code == needle:
+            return 0
+        if code.startswith(needle):
+            return 1
+        if normalize(info["city"]).startswith(needle):
+            return 2
+        if needle in normalize(info["name"]):
+            return 3
+        return None
 
     def country_of(self, iata: str) -> str:
         info = self._airports.get(iata.upper())

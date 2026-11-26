@@ -28,7 +28,6 @@ CURRENCY = "USD"
 LANGUAGE = "es-419"
 COUNTRY = "AR"
 MAX_STOPS = 1
-TOP_N = 100
 SUSPICIOUS_RESULT_COUNT = 40
 BLOCK_MARKERS = ("Verifying", "throttled", "unsupported")
 
@@ -63,7 +62,7 @@ def to_flight(
         price=round(result.price),
         duration_minutes=result.duration,
         stops=result.stops,
-        self_transfer=result.self_transfer,
+        self_transfer=bool(result.self_transfer),
         departure=Endpoint(
             airport=first.departure_airport.name,
             country=country_of(first.departure_airport.name),
@@ -75,7 +74,7 @@ def to_flight(
             at=last.arrival_datetime,
         ),
         legs=legs,
-        layovers=[Layover(airport=item.airport.name, duration_minutes=item.duration) for item in result.layovers],
+        layovers=[Layover(airport=item.airport.name, duration_minutes=item.duration) for item in result.layovers or []],
         booking_url=booking_url,
     )
 
@@ -94,7 +93,7 @@ class GoogleFlightsProvider:
     def search_day(self, origins: Sequence[str], destinations: Sequence[str], day: dt.date) -> list[Flight]:
         filters = self._build_filters(origins, destinations, day)
         try:
-            results = self._client.search(filters, top_n=TOP_N, currency=CURRENCY, language=LANGUAGE, country=COUNTRY)
+            results = self._client.search(filters, currency=CURRENCY, language=LANGUAGE, country=COUNTRY)
         except SearchClientError as error:
             if is_blocking(error):
                 raise ProviderBlockedError(str(error)) from error
