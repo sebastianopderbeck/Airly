@@ -224,6 +224,19 @@ describe('MonthView', () => {
     expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
   })
 
+  it('warns that the prices are saved when a refresh comes back stale', async () => {
+    renderMonthView({
+      month: (params) =>
+        jsonResponse(params.get('refresh') === 'true' ? { ...marchMonth(), stale: true } : marchMonth()),
+    })
+    const refresh = await screen.findByRole('button', { name: 'Actualizar' })
+    expect(screen.queryByText('Google bloqueó la búsqueda; mostrando precios guardados')).not.toBeInTheDocument()
+    await userEvent.click(refresh)
+    expect(await screen.findByText('Google bloqueó la búsqueda; mostrando precios guardados')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
+  })
+
   it('keeps the saved prices and warns when Google blocks a refresh', async () => {
     const { fetchMock, queryClient } = renderMonthView({
       month: (params) => (params.get('refresh') === 'true' ? blockedReply() : jsonResponse(marchMonth())),

@@ -1,5 +1,5 @@
 import datetime as dt
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -38,9 +38,22 @@ def places() -> PlacesIndex:
     return PlacesIndex()
 
 
-def make_service(provider: FakeProvider, places: PlacesIndex, tmp_path: Path) -> MonthService:
-    cache = DayCache(tmp_path / "cache.sqlite", now=lambda: NOW)
-    return MonthService(provider, cache, places, today=lambda: TODAY, now=lambda: NOW)
+class FakeClock:
+    def __init__(self) -> None:
+        self.current = NOW
+
+    def __call__(self) -> dt.datetime:
+        return self.current
+
+
+def make_service(
+    provider: FakeProvider,
+    places: PlacesIndex,
+    tmp_path: Path,
+    clock: Callable[[], dt.datetime] = lambda: NOW,
+) -> MonthService:
+    cache = DayCache(tmp_path / "cache.sqlite", now=clock)
+    return MonthService(provider, cache, places, today=lambda: TODAY, now=clock)
 
 
 def test_parse_month_bounds() -> None:
@@ -121,6 +134,55 @@ def test_all_blocked_with_cache_returns_stale(places: PlacesIndex, tmp_path: Pat
     assert response.stale is True
     assert [by_day[d].status for d in (26, 27)] == ["ok", "ok"]
     assert all(by_day[d].status == "error" and by_day[d].error == "blocked" for d in (28, 29, 30))
+
+
+def test_refresh_with_partial_block_keeps_cached_days_and_marks_stale(places: PlacesIndex, tmp_path: Path) -> None:
+    cached_flight = make_flight(id="cached", price=500)
+    provider = FakeProvider({dt.date(2026, 11, d): [cached_flight] for d in range(26, 31)})
+    service = make_service(provider, places, tmp_path)
+    service.get_month("EZE", "MAD", "2026-11")
+    provider.script = {dt.date(2026, 11, d): ProviderBlockedError() for d in (28, 29, 30)}
+    response = service.get_month("EZE", "MAD", "2026-11", refresh=True)
+    by_day = {day.date.day: day for day in response.days}
+    assert response.stale is True
+    assert all(by_day[d].status == "ok" for d in range(26, 31))
+    assert [by_day[d].flights[0].id for d in (28, 29, 30)] == ["cached"] * 3
+    assert by_day[26].flights[0].id != "cached"
+
+
+def test_refresh_with_day_error_keeps_cached_day_and_marks_stale(places: PlacesIndex, tmp_path: Path) -> None:
+    provider = FakeProvider()
+    service = make_service(provider, places, tmp_path)
+    service.get_month("EZE", "MAD", "2026-11")
+    provider.script = {dt.date(2026, 11, 28): ProviderDayError("timeout")}
+    response = service.get_month("EZE", "MAD", "2026-11", refresh=True)
+    by_day = {day.date.day: day for day in response.days}
+    assert response.stale is True
+    assert by_day[28].status == "ok"
+
+
+def test_partial_block_on_uncached_days_marks_stale(places: PlacesIndex, tmp_path: Path) -> None:
+    provider = FakeProvider({dt.date(2026, 11, d): ProviderBlockedError() for d in (28, 29, 30)})
+    response = make_service(provider, places, tmp_path).get_month("EZE", "MAD", "2026-11")
+    by_day = {day.date.day: day for day in response.days}
+    assert response.stale is True
+    assert [by_day[d].status for d in (26, 27)] == ["ok", "ok"]
+    assert all(by_day[d].error == "blocked" for d in (28, 29, 30))
+
+
+def test_expired_row_is_used_as_fallback_when_blocked(places: PlacesIndex, tmp_path: Path) -> None:
+    clock = FakeClock()
+    provider = FakeProvider()
+    service = make_service(provider, places, tmp_path, clock)
+    service.get_month("EZE", "MAD", "2026-11")
+    clock.current = NOW + dt.timedelta(hours=7)
+    provider.calls.clear()
+    provider.script = {dt.date(2026, 11, d): ProviderBlockedError() for d in range(26, 31)}
+    response = service.get_month("EZE", "MAD", "2026-11")
+    by_day = {day.date.day: day for day in response.days}
+    assert len(provider.calls) == 5
+    assert response.stale is True
+    assert all(by_day[d].status == "ok" and by_day[d].fetched_at == NOW for d in range(26, 31))
 
 
 def test_unknown_place_raises(places: PlacesIndex, tmp_path: Path) -> None:

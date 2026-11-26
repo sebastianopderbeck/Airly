@@ -54,6 +54,13 @@ def test_get_expires_after_ttl(cache: DayCache, clock: FakeClock) -> None:
     assert cache.get("k") is None
 
 
+def test_get_allow_expired_returns_expired_result(cache: DayCache, clock: FakeClock) -> None:
+    result = make_result()
+    cache.put("k", result)
+    clock.advance(dt.timedelta(days=3))
+    assert cache.get("k", allow_expired=True) == result
+
+
 def test_get_keeps_result_at_ttl_boundary(cache: DayCache, clock: FakeClock) -> None:
     result = make_result()
     cache.put("k", result)

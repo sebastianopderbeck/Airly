@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from airly_api.cache import DayCache, day_key, utc_now
+from airly_api.cache import CACHEABLE_STATUSES, DayCache, day_key, utc_now
 from airly_api.models import DayResult, MonthResponse, Place
 from airly_api.places import PlacesIndex
 from airly_api.providers.base import (
@@ -80,8 +80,11 @@ class MonthService:
             else:
                 results[day] = cached
         fetched = self._fetch(origin_place, destination_place, pending)
+        fallbacks = self._saved_results(origin_place, destination_place, fetched)
         results.update(fetched)
-        stale = self._is_blocked(fetched, results)
+        results.update(fallbacks)
+        self._ensure_something_to_show(fetched, results)
+        stale = self._is_stale(fetched, fallbacks)
         return MonthResponse(
             origin=origin_place,
             destination=destination_place,
@@ -122,10 +125,25 @@ class MonthService:
         self._cache.put(self._key(origin, destination, day), result)
         return result
 
+    def _saved_results(
+        self, origin: Place, destination: Place, fetched: dict[dt.date, DayResult]
+    ) -> dict[dt.date, DayResult]:
+        saved: dict[dt.date, DayResult] = {}
+        for day, result in fetched.items():
+            if result.status != "error":
+                continue
+            cached = self._cache.get(self._key(origin, destination, day), allow_expired=True)
+            if cached is not None:
+                saved[day] = cached
+        return saved
+
     @staticmethod
-    def _is_blocked(fetched: dict[dt.date, DayResult], results: dict[dt.date, DayResult]) -> bool:
-        if not fetched or any(result.error != BLOCKED_REASON for result in fetched.values()):
-            return False
-        if any(result.status in ("ok", "empty") for result in results.values()):
-            return True
-        raise ProviderBlockedError("all days blocked and nothing cached")
+    def _ensure_something_to_show(fetched: dict[dt.date, DayResult], results: dict[dt.date, DayResult]) -> None:
+        all_blocked = bool(fetched) and all(result.error == BLOCKED_REASON for result in fetched.values())
+        has_saved = any(result.status in CACHEABLE_STATUSES for result in results.values())
+        if all_blocked and not has_saved:
+            raise ProviderBlockedError("all days blocked and nothing cached")
+
+    @staticmethod
+    def _is_stale(fetched: dict[dt.date, DayResult], fallbacks: dict[dt.date, DayResult]) -> bool:
+        return bool(fallbacks) or any(result.error == BLOCKED_REASON for result in fetched.values())

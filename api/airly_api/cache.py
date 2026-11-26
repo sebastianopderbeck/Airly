@@ -44,7 +44,7 @@ class DayCache:
         with closing(connection), connection:
             yield connection
 
-    def get(self, key: str) -> DayResult | None:
+    def get(self, key: str, allow_expired: bool = False) -> DayResult | None:
         with self._connection() as connection:
             row = connection.execute(
                 "SELECT payload_json, fetched_at FROM day_results WHERE key = ?", (key,)
@@ -52,7 +52,7 @@ class DayCache:
         if row is None:
             return None
         payload_json, stored_at = row
-        if self._now() - dt.datetime.fromisoformat(stored_at) > self._ttl:
+        if not allow_expired and self._now() - dt.datetime.fromisoformat(stored_at) > self._ttl:
             return None
         return DayResult.model_validate_json(payload_json)
 
