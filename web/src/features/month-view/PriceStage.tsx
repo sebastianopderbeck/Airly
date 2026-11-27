@@ -6,7 +6,7 @@ import type { Transition, Variants } from 'motion/react'
 import { DepartureBoard } from '../../design-system'
 import { formatCellPrice } from '../../domain/cellPrice'
 import { axisDayNumbers } from '../../domain/chartAxis'
-import { chartTicks, compactAxisLabel } from '../../domain/chartScale'
+import { chartTicks } from '../../domain/chartScale'
 import { statsSummary } from '../../domain/chartText'
 import type { CurrencyCode } from '../../domain/currency'
 import { buildDayViews } from '../../domain/dayView'
@@ -121,10 +121,10 @@ const PriceStage = ({
               className={clsx(styles['plot'], { [styles['plot-visible'] ?? '']: isChart && !isLoading })}
             >
               {ticks.map((tick) => (
-                <Fragment key={tick.value}>
+                <Fragment key={tick.label}>
                   <span className={styles['guide']} style={{ bottom: `${tick.percent}%` }} />
                   <span className={styles['plot-label']} style={{ bottom: `${tick.percent}%` }}>
-                    {compactAxisLabel(tick.value, currency)}
+                    {tick.label}
                   </span>
                 </Fragment>
               ))}

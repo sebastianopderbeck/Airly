@@ -9,6 +9,7 @@ import { deferred, jsonResponse, requestsTo, stubApi } from '../../test/apiStub'
 import type { ApiRoutes, FetchMock } from '../../test/apiStub'
 import { makeDay, makeFlight, makeFx, makeMonth } from '../../test/fixtures'
 import MonthView from './MonthView'
+import stageStyles from './PriceStage.module.css'
 import useFx from './useFx'
 
 interface HarnessProps {
@@ -244,6 +245,25 @@ describe('MonthView', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Incluye valija +US$ 70Tarifa publicada por la aerolínea · est.')
     expect(bagIcon).not.toHaveAttribute('aria-describedby')
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
+  })
+
+  it('keeps cells, axis, flag and summary on whole amounts when a fee has cents', async () => {
+    const fractionalBagMonth = makeMonth({
+      month: '2027-03',
+      days: [marchDay(9, [aerolineasDirect], hoursAgo(1)), marchDay(12, [flybondiRegional], hoursAgo(1))],
+    })
+    renderMonthView(
+      { month: () => jsonResponse(fractionalBagMonth) },
+      { view: 'chart', filters: { ...DEFAULT_FILTERS, withBag: true } },
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 678, el más barato' }),
+    ).toBeInTheDocument()
+    const plot = document.querySelector(`.${stageStyles['plot'] ?? 'missing-plot'}`)
+    const axisLabels = [...(plot?.querySelectorAll(`.${stageStyles['plot-label'] ?? 'missing-label'}`) ?? [])]
+    expect(axisLabels.map((label) => label.textContent)).toEqual(['678', '695', '712'])
+    expect(screen.getByText('★ US$ 678')).toBeInTheDocument()
+    expect(screen.getByText('Mín US$ 678 · Promedio US$ 695 · Máx US$ 712')).toBeInTheDocument()
   })
 
   it('ARS converts with tarjeta and shows fx note', async () => {

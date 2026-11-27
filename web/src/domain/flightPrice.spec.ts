@@ -38,6 +38,15 @@ describe('displayPrice', () => {
     expect(displayPrice(arFlight, { currency: 'USD', rates: null, withBag: true })).toBe(720)
   })
 
+  it('rounds a total with a fractional fee to whole dollars', () => {
+    const domesticUnknown = makeFlight({
+      price: 520,
+      arrival: { airport: 'COR', country: 'AR', at: '2027-03-06T08:00:00' },
+      legs: unknownFlight.legs,
+    })
+    expect(displayPrice(domesticUnknown, { currency: 'USD', rates: null, withBag: true })).toBe(537)
+  })
+
   it('converts price plus fee with the same rate', () => {
     expect(displayPrice(feeFlight, { currency: 'ARS', rates: RATES, withBag: true })).toBe(914500)
   })

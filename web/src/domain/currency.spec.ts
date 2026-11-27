@@ -21,6 +21,11 @@ describe('priceIn', () => {
     expect(priceIn(makeFlight({ price: 520 }), 'ARS', { tarjeta: 1550, oficial: 1190 }, 70)).toBe(914500)
   })
 
+  it('rounds a fractional dollar total to whole dollars', () => {
+    expect(priceIn(makeFlight({ price: 520 }), 'USD', null, 16.905)).toBe(537)
+    expect(priceIn(makeFlight({ price: 520 }), 'ARS', null, 16.905)).toBe(537)
+  })
+
   it('keeps USD price', () => {
     expect(priceIn(makeFlight({ price: 520 }), 'USD', rates)).toBe(520)
   })

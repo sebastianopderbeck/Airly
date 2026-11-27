@@ -19,7 +19,7 @@ const amountFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0, 
 export const isCurrencyCode = (value: string): value is CurrencyCode => CURRENCY_CODES.includes(value)
 
 export const convertUsd = (amountUsd: number, flight: Flight, currency: CurrencyCode, rates: FxRates | null): number => {
-  if (currency === 'USD' || rates === null) return amountUsd
+  if (currency === 'USD' || rates === null) return Math.round(amountUsd)
   const rate = isArgentineDomestic(flight) ? rates.oficial : rates.tarjeta
   return Math.round(amountUsd * rate)
 }
