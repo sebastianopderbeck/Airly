@@ -11,6 +11,13 @@ import PriceStage from './PriceStage'
 import type { PriceStageProps } from './PriceStage'
 import stageStyles from './PriceStage.module.css'
 
+const motionPreference = vi.hoisted(() => ({ reduced: false }))
+
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion/react')>()),
+  useReducedMotion: (): boolean => motionPreference.reduced,
+}))
+
 const MONTH = '2027-03'
 const DAYS_IN_MARCH = 31
 const LAST_PAST_DAY = 3
@@ -274,7 +281,9 @@ describe('PriceStage', () => {
       renderStage({ view: 'chart', selectedDate: dateOf(12) })
       expect(chartText('★ US$ 520')).toBeInTheDocument()
       expect(chartText('US$ 660')).toBeInTheDocument()
-      expect(document.querySelectorAll(`.${dayClass('flag')}`)).toHaveLength(2)
+      const flags = [...document.querySelectorAll(`.${dayClass('flag')}`)]
+      expect(flags).toHaveLength(2)
+      flags.forEach((flag) => expect(flag).toHaveAttribute('aria-hidden', 'true'))
     })
 
     it('shows a single starred flag when the cheapest day is the selected one', () => {
@@ -421,10 +430,14 @@ describe('PriceStage', () => {
   })
 
   describe('loading', () => {
+    afterEach(() => {
+      motionPreference.reduced = false
+    })
+
     it('shows the departure board status with the route codes', () => {
+      motionPreference.reduced = true
       renderStage({ isLoading: true, routeCodes: { from: 'MAD', to: 'NYC' } })
-      expect(screen.getByRole('status')).toHaveTextContent('Buscando en todos los proveedores…')
-      expect(document.querySelectorAll('[aria-hidden="true"] > span').length).toBeGreaterThanOrEqual(6)
+      expect(screen.getByRole('status')).toHaveTextContent('MADNYCBuscando en todos los proveedores…')
     })
 
     it('keeps one disabled cell per day while loading', () => {

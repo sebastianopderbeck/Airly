@@ -124,7 +124,11 @@ const DayPrice = ({
     </>
   )
 
-  const flag = showsFlag ? <span className={styles['flag']}>{day.flagLabel}</span> : null
+  const flag = showsFlag ? (
+    <span aria-hidden="true" className={styles['flag']}>
+      {day.flagLabel}
+    </span>
+  ) : null
 
   return (
     <div className={styles['slot']} style={placement}>
