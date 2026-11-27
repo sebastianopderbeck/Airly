@@ -104,6 +104,18 @@ describe('fairness', () => {
     expect(fairestFlight([P, Q], p)?.id).toBe('P')
   })
 
+  it('pins the month mark to the fairest flight of each day, not to any flight', () => {
+    const P = flight('P', 500, 600)
+    const Q = flight('Q', 520, 300)
+    const T = flight('T', 480, 500)
+    const R = flight('R', 1000, 250)
+    const S = flight('S', 400, 1200)
+    const summaries = summariesOf({ '2026-12-01': [P, Q], '2026-12-02': [T], '2026-12-03': [R, S] })
+    expect(fairestFlight([P, Q], p)?.id).toBe('P')
+    expect(fairestFlight([R, S], p)?.id).toBe('S')
+    expect(monthFairestDate(summaries, p)).toBe('2026-12-02')
+  })
+
   it('prefers the earliest date on a full tie', () => {
     const twin = flight('T', A.price, A.durationMinutes)
     expect(monthFairestDate(summariesOf({ '2026-12-05': [twin], '2026-12-02': [A] }), p)).toBe('2026-12-02')
