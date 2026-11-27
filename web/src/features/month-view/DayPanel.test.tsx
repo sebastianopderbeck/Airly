@@ -47,7 +47,7 @@ describe('DayPanel', () => {
   it('shows the day title, subtitle and the cheapest flight first', () => {
     renderPanel()
     expect(screen.getByText('Sábado 6 de marzo')).toBeInTheDocument()
-    expect(screen.getByText('3 opciones · más barato primero')).toBeInTheDocument()
+    expect(screen.getByText('3 opciones · más justo, más barato y más rápido primero')).toBeInTheDocument()
     const rows = screen.getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     expect(within(rows[0] as HTMLElement).getByText('US$ 520')).toBeInTheDocument()

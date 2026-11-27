@@ -1,6 +1,7 @@
 import {
   dayPanelKind,
   hiddenFlightCount,
+  HIGHLIGHT_CHIPS,
   INITIAL_VISIBLE_FLIGHTS,
   optionsCount,
   optionsSubtitle,
@@ -33,8 +34,8 @@ describe('dayPanel', () => {
   })
 
   it('pluralizes the options subtitle', () => {
-    expect(optionsSubtitle(3)).toBe('3 opciones · más barato primero')
-    expect(optionsSubtitle(1)).toBe('1 opción · más barato primero')
+    expect(optionsSubtitle(3)).toBe('3 opciones · más justo, más barato y más rápido primero')
+    expect(optionsSubtitle(1)).toBe('1 opción · más justo, más barato y más rápido primero')
   })
 
   it('classifies what the panel should render', () => {
@@ -43,5 +44,9 @@ describe('dayPanel', () => {
     expect(dayPanelKind(summary('none'))).toBe('none')
     expect(dayPanelKind(summary('error'))).toBe('error')
     expect(dayPanelKind(summary('ok'))).toBe('flights')
+  })
+
+  it('labels each highlight chip', () => {
+    expect(HIGHLIGHT_CHIPS).toEqual({ fair: '⚖ Más justo', cheap: '★ Más barato', fast: '⚡ Más rápido' })
   })
 })
