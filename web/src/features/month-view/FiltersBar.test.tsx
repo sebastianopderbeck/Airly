@@ -32,7 +32,7 @@ describe('FiltersBar', () => {
 
   it('turns the bag switch on', async () => {
     const onChange = renderBar()
-    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' })
+    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija' })
     expect(bag).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(bag)
     expect(onChange).toHaveBeenCalledWith({ stops: 'upToOne', withBag: true })
@@ -40,7 +40,7 @@ describe('FiltersBar', () => {
 
   it('turns the bag switch off keeping the stops filter', async () => {
     const onChange = renderBar({ stops: 'direct', withBag: true })
-    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' })
+    const bag = screen.getByRole('switch', { name: '🧳 Precio con valija' })
     expect(bag).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(bag)
     expect(onChange).toHaveBeenCalledWith({ stops: 'direct', withBag: false })

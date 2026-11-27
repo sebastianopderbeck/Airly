@@ -40,7 +40,7 @@ const FiltersBar = ({ filters, onChange }: FiltersBarProps): React.JSX.Element =
         checked={filters.withBag}
         onClick={() => onChange({ ...filters, withBag: !filters.withBag })}
       >
-        🧳 Precio con valija (est.)
+        🧳 Precio con valija
       </ToggleChip>
     </div>
   )

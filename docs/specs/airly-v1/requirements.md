@@ -49,7 +49,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 - **R3.1** EL SISTEMA DEBE ofrecer un filtro de escalas con dos opciones excluyentes: **Directo** y **Hasta 1 escala** (esta última por defecto).
 - **R3.2** EL SISTEMA NO DEBE mostrar nunca vuelos con 2 o más escalas.
-- **R3.3** EL SISTEMA DEBE ofrecer un filtro **🧳 Precio con valija (est.)** que se prende o apaga. Prendido, el precio de cada vuelo pasa a ser su tarifa más el costo estimado de una valija facturada (R5), y el calendario, los colores y el panel usan ese precio con valija. *(Cambio 2026-11-26: reemplaza al filtro "Valija incluida", que con datos reales dejaba el mes vacío porque casi ninguna tarifa barata incluye valija.)*
+- **R3.3** EL SISTEMA DEBE ofrecer un filtro **🧳 Precio con valija** que se prende o apaga. Prendido, el precio de cada vuelo pasa a ser su tarifa más el costo estimado de una valija facturada (R5), y el calendario, los colores y el panel usan ese precio con valija. *(Cambio 2026-11-26: reemplaza al filtro "Valija incluida", que con datos reales dejaba el mes vacío porque casi ninguna tarifa barata incluye valija.)*
 - **R3.4** CUANDO el usuario cambia un filtro, EL SISTEMA DEBE recalcular precios, colores y panel sin volver a consultar a la fuente de datos.
 
 ## R4. Panel del día

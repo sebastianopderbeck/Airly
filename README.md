@@ -77,7 +77,7 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
   - `baggagePolicy.ts` dice si la tarifa más barata incluye valija, según aerolínea y tipo de ruta (cabotaje, regional o intercontinental).
   - `bagFees.ts` guarda lo que cuesta agregar una valija despachada, en dólares. Las tarifas que la página oficial publica como "desde" quedan marcadas como **mínimas**, y el tooltip lo dice ("Valija desde +US$ 35", "Tarifa mínima publicada por la aerolínea · est."). Aerolíneas Argentinas cobra **por tramo**: su tarifa se suma una vez por cada tramo que vuela. Los montos publicados en pesos se pasaron a dólares con el oficial venta de 1625 ARS/USD del 2026-11-26 (JetSMART: $ 12.590 → US$ 7,75; Aerolíneas cabotaje: $ 42.350 → US$ 26,06).
 - Se asume que la valija **no está incluida salvo dato** que diga lo contrario. La aerolínea que cuenta es la del **primer tramo** del vuelo.
-- Con **🧳 Precio con valija (est.)** prendido, el precio de cada vuelo es su tarifa más la valija. El cálculo se hace en el navegador y no pide nada nuevo a la API. En pesos, la valija se convierte con la misma cotización que la tarifa.
+- Con **🧳 Precio con valija** prendido, el precio de cada vuelo es su tarifa más la valija. El cálculo se hace en el navegador y no pide nada nuevo a la API. En pesos, la valija se convierte con la misma cotización que la tarifa.
 - Cada vuelo muestra un **ícono de valija** junto a la aerolínea, sin texto. El color y la marca dicen el caso:
   - verde con ✓: la valija está incluida;
   - ámbar con +: se suma la tarifa publicada por la aerolínea;
@@ -98,7 +98,7 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
    - sin destino (`http://localhost:5173/`), la bienvenida anima la ruta y un chip busca ese destino con el mes elegido en la barra;
    - la búsqueda muestra el tablero de partidas y los días en carga, y después los precios entran en cascada;
    - queda elegido el día más barato;
-   - **Directo** y **🧳 Precio con valija (est.)** cambian los precios al instante, con un solo `GET /api/month` en la pestaña Network;
+   - **Directo** y **🧳 Precio con valija** cambian los precios al instante, con un solo `GET /api/month` en la pestaña Network;
    - **Calendario** ↔ **Gráfico** transforma cada día en su barra y mantiene el día elegido; el gráfico muestra el eje, los carteles, el tooltip de cada barra y el resumen, sin decimales también con **Precio con valija**;
    - **Ver ofertas ↗** abre en otra pestaña la página del vuelo en Google Flights;
    - las flechas del mes hacen entrar el mes nuevo desde el lado tocado;

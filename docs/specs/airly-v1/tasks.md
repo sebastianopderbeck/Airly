@@ -940,7 +940,7 @@ El usuario eligió reemplazar el filtro "Valija incluida" por "Precio con valija
     - "Sin valija" → negative;
     - sin dato → neutral.
   - **`searchState.ts`:** la clave `bag` de la URL se mapea a `filters.withBag`.
-  - **`FiltersBar.tsx`:** el chip dice `🧳 Precio con valija (est.)`.
+  - **`FiltersBar.tsx`:** el chip dice `🧳 Precio con valija`.
 
 - [ ] **Step 1: Tests que fallan.**
 
@@ -981,7 +981,7 @@ Más tests:
 - [ ] **Step 1: Tests que fallan.**
   - `MonthView`: con un mes de prueba donde el día 6 tiene IB (US$ 520, tarifa de valija 70) y el día 9 tiene una aerolínea sin dato (US$ 400):
     - con el filtro apagado, el más barato es el 9 (US$ 400);
-    - al prender "🧳 Precio con valija (est.)", el más barato pasa a ser el 6 (US$ 590), el día 9 queda sin precio y `/api/month` se llamó una sola vez (R3.4).
+    - al prender "🧳 Precio con valija", el más barato pasa a ser el 6 (US$ 590), el día 9 queda sin precio y `/api/month` se llamó una sola vez (R3.4).
   - `DayPanel` con el filtro prendido:
     - la fila de IB muestra `US$ 590` e `Incluye valija (+US$ 70) · est.`;
     - el vuelo sin dato aparece debajo del encabezado `Sin dato de valija`, con su tarifa sin valija y `Valija: sin dato · est.`.

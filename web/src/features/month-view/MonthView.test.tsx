@@ -225,7 +225,7 @@ describe('MonthView', () => {
   it('bag filter prices every flight with the generic estimate when its airline has no fee', async () => {
     const { fetchMock } = renderMonthView()
     expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 640' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
     expect(await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 678' })).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
   })
@@ -235,7 +235,7 @@ describe('MonthView', () => {
     expect(
       await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
     ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
     expect(
       await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato' }),
     ).toBeInTheDocument()
@@ -286,7 +286,7 @@ describe('MonthView', () => {
       await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Martes 9 de marzo, US$ 560' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
     expect(
       await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 595, el más barato' }),
     ).toBeInTheDocument()

@@ -239,7 +239,7 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `searchDraft.ts` | Borrador de la búsqueda: resuelve origen, destino y mes entre lo elegido y lo confirmado, descarta lo elegido para otra búsqueda y arma el pedido (`null` sin destino o con destino igual al origen) |
 | `monthRange.ts` | Meses permitidos (actual a +11), navegación y semanas que empiezan en lunes |
 
-> **Cambio 2026-11-26 ("Precio con valija"):** el filtro de valija dejó de filtrar vuelos y pasó a sumar el costo estimado de la primera valija (R3.3, R5). En la primera investigación, todas las aerolíneas confirmadas resultaron no incluir valija en su tarifa más barata, así que el filtro anterior dejaba el mes vacío. Nuevos módulos: `bagFees.ts`, `bagCost.ts`, `flightPrice.ts`. El chip pasa a llamarse "🧳 Precio con valija (est.)" y el panel suma una sección "Sin dato de valija".
+> **Cambio 2026-11-26 ("Precio con valija"):** el filtro de valija dejó de filtrar vuelos y pasó a sumar el costo estimado de la primera valija (R3.3, R5). En la primera investigación, todas las aerolíneas confirmadas resultaron no incluir valija en su tarifa más barata, así que el filtro anterior dejaba el mes vacío. Nuevos módulos: `bagFees.ts`, `bagCost.ts`, `flightPrice.ts`. El chip pasa a llamarse "🧳 Precio con valija" y el panel suma una sección "Sin dato de valija".
 
 La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frecuentes desde Argentina: AR, LA, FO, JA, H2, G3, AD, AV, CM, IB, UX, AF, KL, LH, AZ, TK, EK, QR, ET, AA, UA, DL, AM y BA. Cada fila se completa con la página de tarifas de la aerolínea, para su tarifa más barata, con URL y fecha. Lo que no se pueda confirmar queda `unknown`.
 
