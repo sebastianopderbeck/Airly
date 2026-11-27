@@ -41,8 +41,12 @@ export const flightRowView = (
   }
 }
 
-export const unpricedRowView = (flight: Flight, { currency, rates, withBag }: PriceOptions): FlightRowView => ({
+export const unpricedRowView = (
+  flight: Flight,
+  { currency, rates, withBag }: PriceOptions,
+  policies: ReadonlyMap<string, BaggagePolicy> = BAGGAGE_POLICIES,
+): FlightRowView => ({
   id: flight.id,
   price: formatPrice(priceIn(flight, currency, rates), currency),
-  bag: bagIndicator({ kind: 'unknown' }, 'unknown', withBag, null, flightScope(flight)),
+  bag: bagIndicator({ kind: 'unknown' }, estimateBaggage(flight, policies), withBag, null, flightScope(flight)),
 })

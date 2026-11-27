@@ -28,18 +28,17 @@ const flightWithLegs = (codes: string[]): Flight => {
 }
 
 describe('estimateBaggage', () => {
-  it('is notIncluded when any leg is notIncluded', () => {
-    expect(estimateBaggage(flightWithLegs(['XX', 'YY']), testPolicies)).toBe('notIncluded')
-    expect(estimateBaggage(flightWithLegs(['ZZ', 'YY']), testPolicies)).toBe('notIncluded')
-  })
-
-  it('is unknown when no leg is notIncluded and any leg is unknown', () => {
-    expect(estimateBaggage(flightWithLegs(['XX', 'ZZ']), testPolicies)).toBe('unknown')
-  })
-
-  it('is included when every leg is included', () => {
+  it('follows the policy of the airline of the first leg', () => {
     expect(estimateBaggage(flightWithLegs(['XX']), testPolicies)).toBe('included')
-    expect(estimateBaggage(flightWithLegs(['XX', 'XX']), testPolicies)).toBe('included')
+    expect(estimateBaggage(flightWithLegs(['YY']), testPolicies)).toBe('notIncluded')
+    expect(estimateBaggage(flightWithLegs(['ZZ']), testPolicies)).toBe('unknown')
+  })
+
+  it('ignores the airlines of later legs', () => {
+    expect(estimateBaggage(flightWithLegs(['XX', 'YY']), testPolicies)).toBe('included')
+    expect(estimateBaggage(flightWithLegs(['XX', 'ZZ']), testPolicies)).toBe('included')
+    expect(estimateBaggage(flightWithLegs(['YY', 'XX']), testPolicies)).toBe('notIncluded')
+    expect(estimateBaggage(flightWithLegs(['ZZ', 'YY']), testPolicies)).toBe('unknown')
   })
 
   it('uses the route scope of the itinerary', () => {

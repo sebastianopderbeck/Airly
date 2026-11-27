@@ -7,10 +7,7 @@ export const estimateBaggage = (
   flight: Flight,
   policies: ReadonlyMap<string, BaggagePolicy> = BAGGAGE_POLICIES,
 ): BaggageStatus => {
-  const scope = routeScope(flight.departure.country, flight.arrival.country)
-  const statuses = flight.legs.map((leg) => policyStatus(leg.airline.code, scope, policies))
-  if (statuses.length === 0) return 'unknown'
-  if (statuses.includes('notIncluded')) return 'notIncluded'
-  if (statuses.includes('unknown')) return 'unknown'
-  return 'included'
+  const [firstLeg] = flight.legs
+  if (firstLeg === undefined) return 'unknown'
+  return policyStatus(firstLeg.airline.code, routeScope(flight.departure.country, flight.arrival.country), policies)
 }

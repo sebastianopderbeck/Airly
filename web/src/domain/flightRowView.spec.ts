@@ -21,6 +21,11 @@ const FEES: ReadonlyMap<string, BagFee> = new Map([
 
 const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
 const UNKNOWN_BAG = { kind: 'unknown', title: 'Valija: sin dato', detail: 'No tenemos datos de esta aerolínea' }
+const NOT_INCLUDED_BAG = {
+  kind: 'notIncluded',
+  title: 'Sin valija incluida',
+  detail: 'Costo de la valija sin dato · est.',
+}
 
 const options = (withBag: boolean, currency: 'USD' | 'ARS' = 'USD') => ({
   currency,
@@ -93,11 +98,23 @@ describe('flightRowView', () => {
 })
 
 describe('unpricedRowView', () => {
-  it('shows the fare without bag and the unknown bag icon', () => {
-    expect(unpricedRowView(withAirline('IB'), options(true, 'ARS'))).toEqual({
-      id: 'F-IB',
+  it('shows the fare without bag and the unknown bag icon for an airline without data', () => {
+    expect(unpricedRowView(withAirline('ZZ'), options(true, 'ARS'), POLICIES)).toEqual({
+      id: 'F-ZZ',
       price: '$ 806.000',
       bag: UNKNOWN_BAG,
     })
+  })
+
+  it('shows a bag known not to be included with its own icon', () => {
+    expect(unpricedRowView(withAirline('IB'), options(true, 'ARS'), POLICIES)).toEqual({
+      id: 'F-IB',
+      price: '$ 806.000',
+      bag: NOT_INCLUDED_BAG,
+    })
+  })
+
+  it('uses the real policies by default', () => {
+    expect(unpricedRowView(withAirline('IB'), options(true)).bag).toEqual(NOT_INCLUDED_BAG)
   })
 })

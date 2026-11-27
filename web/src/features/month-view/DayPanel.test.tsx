@@ -145,6 +145,15 @@ describe('DayPanel', () => {
     expect(within(row as HTMLElement).getByRole('link', { name: 'Ver ofertas ↗' })).toBeInTheDocument()
   })
 
+  it('shows an unpriced flight known not to include the bag with the red icon', () => {
+    const flybondi = makeFlight({ id: 'fo', price: 400, arrival: REGIONAL_ARRIVAL, legs: [airline('FO', 'Flybondi')] })
+    renderPanel({ summary: { ...summaryOf([], 'none'), unpricedFlights: [flybondi] }, withBag: true })
+    const [row] = screen.getAllByRole('listitem')
+    expect(
+      within(row as HTMLElement).getByRole('img', { name: 'Sin valija incluida. Costo de la valija sin dato · est.' }),
+    ).toBeInTheDocument()
+  })
+
   it('shows the unpriced section below the priced flights', () => {
     const american = makeFlight({ id: 'aa', legs: [airline('AA', 'American')] })
     const unlisted = makeFlight({ id: 'zz', price: 400, arrival: REGIONAL_ARRIVAL, legs: [airline('ZZ', 'Otra')] })
