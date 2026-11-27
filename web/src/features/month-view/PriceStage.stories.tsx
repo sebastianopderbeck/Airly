@@ -81,6 +81,7 @@ const StageDemo = ({ month, view, isLoading }: StageDemoProps): React.JSX.Elemen
           selectedDate={selected}
           view={view}
           currency="USD"
+          routeCodes={{ from: 'BUE', to: 'MAD' }}
           isLoading={isLoading}
           direction={shown.direction}
           dataVersion={shown.dataVersion}

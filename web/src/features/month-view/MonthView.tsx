@@ -118,6 +118,7 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
               selectedDate={dayDate}
               view={state.view}
               currency={currency}
+              routeCodes={{ from: state.from, to: state.to ?? '' }}
               isLoading={status === 'loading'}
               direction={direction}
               dataVersion={query.dataUpdatedAt}

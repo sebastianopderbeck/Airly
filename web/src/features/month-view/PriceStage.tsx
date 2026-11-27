@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Transition, Variants } from 'motion/react'
-import { PlaneLoader } from '../../design-system'
+import { DepartureBoard } from '../../design-system'
 import { formatCellPrice } from '../../domain/cellPrice'
 import { axisDayNumbers } from '../../domain/chartAxis'
 import type { CurrencyCode } from '../../domain/currency'
@@ -17,6 +17,11 @@ import DayPrice from './DayPrice'
 import { useCalendarKeyboard } from './useCalendarKeyboard'
 import styles from './PriceStage.module.css'
 
+export interface RouteCodes {
+  from: string
+  to: string
+}
+
 export interface PriceStageProps {
   month: string
   summaries: DaySummary[]
@@ -26,6 +31,7 @@ export interface PriceStageProps {
   selectedDate: string | null
   view: ViewMode
   currency: CurrencyCode
+  routeCodes: RouteCodes
   isLoading: boolean
   direction: 1 | -1
   dataVersion: number
@@ -52,6 +58,7 @@ const PriceStage = ({
   selectedDate,
   view,
   currency,
+  routeCodes,
   isLoading,
   direction,
   dataVersion,
@@ -78,7 +85,7 @@ const PriceStage = ({
       exit={{ opacity: 0 }}
       transition={LOADER_TRANSITION}
     >
-      <PlaneLoader />
+      <DepartureBoard from={routeCodes.from} to={routeCodes.to} />
     </motion.div>
   ) : null
 

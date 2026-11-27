@@ -45,6 +45,7 @@ const baseProps: PriceStageProps = {
   selectedDate: dateOf(CHEAPEST_DAY),
   view: 'calendar',
   currency: 'USD',
+  routeCodes: { from: 'BUE', to: 'MAD' },
   isLoading: false,
   direction: 1,
   dataVersion: 1,
@@ -352,9 +353,10 @@ describe('PriceStage', () => {
   })
 
   describe('loading', () => {
-    it('shows the plane loader status', () => {
-      renderStage({ isLoading: true })
+    it('shows the departure board status with the route codes', () => {
+      renderStage({ isLoading: true, routeCodes: { from: 'MAD', to: 'NYC' } })
       expect(screen.getByRole('status')).toHaveTextContent('Buscando en todos los proveedores…')
+      expect(document.querySelectorAll('[aria-hidden="true"] > span').length).toBeGreaterThanOrEqual(6)
     })
 
     it('keeps one disabled cell per day while loading', () => {
