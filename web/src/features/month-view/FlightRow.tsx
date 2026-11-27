@@ -53,7 +53,7 @@ const FlightRow = ({ flight, price, linkLabel, bag, highlights = [] }: FlightRow
   ) : null
 
   return (
-    <motion.li className={styles['row']} variants={ROW_VARIANTS}>
+    <motion.li className={clsx(styles['row'], styles['flight-row'])} variants={ROW_VARIANTS}>
       <div>
         <div className={styles['airline']}>
           <a className={styles['link']} href={flight.bookingUrl} target="_blank" rel="noopener noreferrer" aria-label={linkLabel}>

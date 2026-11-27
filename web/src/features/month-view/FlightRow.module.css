@@ -56,7 +56,9 @@
 .row:first-child {
   border-top: 0;
 }
-
+.flight-row {
+    padding: 4px 8px;
+}
 .airline {
   display: flex;
   align-items: center;
