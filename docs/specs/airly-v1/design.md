@@ -225,7 +225,7 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `flightRowView.ts` | Fila de cada vuelo del panel: precio formateado (con valija si el filtro está prendido) y su `bagIndicator`. `unpricedRowView` arma las filas de "Sin dato de valija" con la tarifa sin valija y el estado real de la política (R5.3) |
 | `flightPrice.ts` | Precio a mostrar de un vuelo: tarifa + valija si el filtro está prendido, convertido a la moneda elegida; `null` si con el filtro prendido no se conoce el costo de la valija (R3.3, R5.3, R5.6) |
 | `flightFilters.ts` | Filtros `{ stops, withBag }`; `matchesFilters` aplica solo las escalas (la valija ya no filtra, cambia el precio) |
-| `fairness.ts` | Vuelos de referencia (R4.6, R2.10): `fairestFlight`, `cheapestFlight`, `fastestFlight` del día, `orderDayFlights` (más justo → más barato → más rápido → resto) y `monthFairestDate` (día del vuelo más justo del mes). Normaliza precio y duración a 0–1 |
+| `fairness.ts` | Vuelos de referencia (R4.6, R2.10): `fairestFlight`, `cheapestFlight`, `fastestFlight` del día, `orderDayFlights` (más justo → más barato → más rápido → resto) y `monthFairestDate` (día del vuelo más justo del mes: candidatos son el más justo de cada día, puntuados con los rangos de todo el mes). El puntaje es exacto, `(precio − mín) · rangoDuración + (duración − mín) · rangoPrecio`, equivalente a la suma normalizada pero sin errores de coma flotante |
 | `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`). Recibe `toPrice: (flight) => number \| null`; los vuelos con precio `null` quedan en `unpricedFlights` y no cuentan para el mínimo |
 | `priceLevel.ts` | Terciles del mes y nivel `low`/`mid`/`high` por precio (R2.2) |
 | `currency.ts` | Conversión USD→ARS: cotización `oficial` si el vuelo es de cabotaje y `tarjeta` si no; formato `es-AR` (`US$ 612`, `$ 948.600`). Devuelve montos enteros en las dos monedas, así celdas, eje, carteles y resumen coinciden aunque la valija tenga centavos. En pesos, los mínimos por día y los niveles se calculan sobre los valores ya convertidos |
@@ -249,7 +249,7 @@ La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frec
 - `ViewSwitch`: Calendario / Gráfico.
 - `MonthNavigator`: flechas y nombre del mes.
 - `PriceStage`: contenedor donde viven los días. Cada `DayPrice` es un único elemento con `layout` de Motion, que en un modo se ubica como celda de grilla y en el otro como barra. Así la transformación de R8.3 sale gratis y no se duplica el árbol.
-- `DayPanel` y `FlightRow`: el detalle del día y cada vuelo con `Ver ofertas ↗` (`target="_blank"`, `rel="noopener noreferrer"`).
+- `DayPanel` y `FlightRow`: el detalle del día y cada vuelo como fila clickeable: un link estirado sobre el texto de la aerolínea cubre toda la fila (`target="_blank"`, `rel="noopener noreferrer"`) con nombre accesible "<aerolíneas>, <precio>, abre Google Flights en otra pestaña"; el ícono de valija queda por encima del overlay.
 - `BagIndicator`, `BagIcon` y `BagLegend`: el ícono de valija junto a la aerolínea, con su tooltip, y la leyenda al pie del panel (R5.5).
 - En modo gráfico, `PriceStage` dibuja el eje de precios con líneas guía y el resumen debajo, y cada `DayPrice` muestra el cartel del día más barato o elegido (oculto al lector de pantalla, que ya lee el precio en el nombre del botón) y un tooltip con precio y día (R2.3).
 - `FreshnessNote`: "Precios de hace 2 h · Actualizar" (R2.8).

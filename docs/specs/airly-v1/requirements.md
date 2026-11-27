@@ -43,7 +43,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
   Con movimiento reducido, la ruta aparece dibujada, el pin queda fijo en el primer destino y no hay rotación. La animación es decorativa (`aria-hidden`); los chips son botones con su nombre. *(Cambio 2026-11-26: reemplaza el texto "Elegí un destino para ver el mes"; el usuario eligió la opción "El avión traza la ruta".)*
 
-- **R2.10** EL SISTEMA DEBE marcar con ⚖ y un borde punteado el día del **vuelo más justo del mes**. Es el mismo cálculo de R4.6, pero comparando todos los vuelos con precio del mes; en empate gana el día más temprano. En modo gráfico, el ⚖ va sobre esa barra. Los precios de las celdas no cambian. Debajo del calendario hay una leyenda: "★ día más barato · ⚖ día con el vuelo más justo". El nombre accesible de ese día suma ", vuelo más justo del mes". *(Agregado 2026-11-26.)*
+- **R2.10** EL SISTEMA DEBE marcar con ⚖ y un borde punteado el día del **vuelo más justo del mes**. Los candidatos son el vuelo "más justo" de cada día (R4.6); se escalan precio y duración entre todos los vuelos con precio del mes y gana el de menor suma; en empate gana el más barato, después el más rápido y después el día más temprano. En modo gráfico, el ⚖ va sobre esa barra. Los precios de las celdas no cambian. Debajo del calendario hay una leyenda: "★ día más barato · ⚖ día con el vuelo más justo". El nombre accesible de ese día suma ", vuelo más justo del mes". *(Agregado 2026-11-26.)* *(Cambio 2026-11-26: así el ⚖ del calendario siempre coincide con el chip "⚖ Más justo" de ese día.)*
 
 ## R3. Filtros
 

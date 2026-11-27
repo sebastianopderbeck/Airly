@@ -42,6 +42,20 @@ describe('fairness', () => {
     expect(fairestFlight([fast, cheap], p)?.id).toBe('X')
   })
 
+  it('breaks exact score ties by the cheaper flight', () => {
+    const flights = [flight('a', 415, 627), flight('b', 450, 601), flight('c', 405, 637), flight('d', 449, 646)]
+    expect(fairestFlight(flights, p)?.price).toBe(405)
+  })
+
+  it('breaks cheapest ties by the faster flight and fastest ties by the cheaper one', () => {
+    const slowCheap = flight('slow', 500, 900)
+    const fastCheap = flight('fast', 500, 600)
+    expect(cheapestFlight([slowCheap, fastCheap], p)?.id).toBe('fast')
+    const pricey = flight('pricey', 800, 400)
+    const cheaper = flight('cheaper', 700, 400)
+    expect(fastestFlight([pricey, cheaper], p)?.id).toBe('cheaper')
+  })
+
   it('ignores unpriced flights', () => {
     const unpriced = flight('U', 1, 1)
     const priceOf = (f: Flight): number | null => (f === unpriced ? null : f.price)
@@ -78,6 +92,16 @@ describe('fairness', () => {
   it('finds the day with the fairest flight of the month', () => {
     expect(monthFairestDate(summariesOf({ '2026-12-01': [A], '2026-12-02': [B], '2026-12-03': [C] }), p)).toBe('2026-12-02')
     expect(monthFairestDate(summariesOf({ '2026-12-01': [A, C], '2026-12-02': [B] }), p)).toBe('2026-12-02')
+  })
+
+  it('keeps the month mark on the fairest flight of that day', () => {
+    const P = flight('P', 500, 600)
+    const Q = flight('Q', 520, 300)
+    const R = flight('R', 1000, 250)
+    const S = flight('S', 400, 1200)
+    const summaries = summariesOf({ '2026-12-01': [P, Q], '2026-12-02': [R, S] })
+    expect(monthFairestDate(summaries, p)).toBe('2026-12-01')
+    expect(fairestFlight([P, Q], p)?.id).toBe('P')
   })
 
   it('prefers the earliest date on a full tie', () => {
