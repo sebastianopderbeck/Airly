@@ -16,7 +16,7 @@ const POLICIES: ReadonlyMap<string, BaggagePolicy> = new Map([
   ['IB', { byScope: { intercontinental: 'notIncluded' }, source: 'test', checkedAt: '2026-11-26' }],
 ])
 const FEES: ReadonlyMap<string, BagFee> = new Map([
-  ['IB', { byScope: { intercontinental: 70 }, source: 'test', checkedAt: '2026-11-26' }],
+  ['IB', { byScope: { intercontinental: { usd: 70, isMinimum: false } }, source: 'test', checkedAt: '2026-11-26' }],
 ])
 
 const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
@@ -53,6 +53,25 @@ describe('flightRowView', () => {
 
   it('uses the real tables by default', () => {
     expect(flightRowView(withAirline('AA'), options(true)).price).toBe('US$ 590')
+  })
+
+  it('shows a minimum fee from the real table as a floor', () => {
+    expect(flightRowView(withAirline('LA'), options(false)).bag).toEqual({
+      kind: 'fee',
+      title: 'Valija desde +US$ 35',
+      detail: 'Tarifa mínima publicada por la aerolínea · est.',
+    })
+    expect(flightRowView(withAirline('LA'), options(true)).bag.title).toBe('Incluye valija desde +US$ 35')
+    expect(flightRowView(withAirline('LA'), options(true, 'ARS')).bag.title).toBe('Incluye valija desde +$ 54.250')
+  })
+
+  it('adds the per-leg fee once for each leg of that airline', () => {
+    const template = makeFlight().legs[0]
+    if (!template) throw new Error('fixture without legs')
+    const arLeg = { ...template, airline: { code: 'AR', name: 'Aerolíneas Argentinas' } }
+    const view = flightRowView(makeFlight({ id: 'F-AR', legs: [arLeg, arLeg] }), options(true))
+    expect(view.price).toBe('US$ 720')
+    expect(view.bag.title).toBe('Incluye valija +US$ 200')
   })
 
   it('prices an airline without a fee with the generic estimate', () => {

@@ -60,7 +60,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 ## R5. Valija estimada
 
-- **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$). Las tarifas salen de páginas oficiales de cada aerolínea, con URL y fecha.
+- **R5.1** EL SISTEMA DEBE estimar cuánto cuesta agregar una valija facturada a la tarifa más barata de cada vuelo, a partir de dos tablas por aerolínea y tipo de vuelo (nacional, regional, intercontinental): si la tarifa más barata incluye valija (costo 0) y cuánto cobra la aerolínea por la primera valija (en US$). Las tarifas salen de páginas oficiales de cada aerolínea, con URL y fecha. CUANDO la página solo publica un piso ("desde US$ 35"), la tabla lo marca como **mínimo** y EL SISTEMA DEBE mostrarlo como mínimo (R5.5). CUANDO la aerolínea cobra la valija por tramo, EL SISTEMA DEBE sumarla una vez por cada tramo que vuela esa aerolínea. *(Cambio 2026-11-26: Aerolíneas Argentinas publica sus tarifas por tramo; JetSMART, Aerolíneas Argentinas en cabotaje, LATAM e Iberia publican solo mínimos.)*
 - **R5.2** Salvo que la tabla diga que la tarifa más barata incluye valija, EL SISTEMA DEBE asumir que no la incluye, porque es lo habitual en 2026, y sumar lo que cobra la aerolínea por la primera valija.
 - **R5.3** CUANDO no se conoce lo que cobra la aerolínea, EL SISTEMA DEBE usar un **estimado genérico** para ese tipo de vuelo: la mediana de las tarifas conocidas de ese tipo de vuelo, marcada como estimado genérico (R5.5). Esos vuelos cuentan para el precio del día. Solo CUANDO no hay ninguna tarifa conocida para ese tipo de vuelo, EL SISTEMA DEBE mostrar el vuelo como "Valija: sin dato" (R5.5); con el filtro "Precio con valija" prendido, ese vuelo no cuenta para el precio del día y el panel lo lista aparte, en una sección "Sin dato de valija", con su tarifa sin valija. *(Cambio 2026-11-26: el usuario eligió combinar tarifas investigadas con un estimado genérico.)*
 - **R5.4** CUANDO un vuelo tiene tramos con distintas aerolíneas, EL SISTEMA DEBE usar la aerolínea del primer tramo para estimar la valija.
@@ -69,7 +69,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
   | Caso | Color | Marca |
   |---|---|---|
   | incluida | verde | ✓ |
-  | costo publicado por la aerolínea | ámbar | + |
+  | costo publicado por la aerolínea (exacto o mínimo) | ámbar | + |
   | estimado genérico | ámbar, contorno punteado | + |
   | no incluida, sin costo conocido | rojo | tachada |
   | sin dato | gris | ? |
@@ -80,11 +80,12 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
   |---|---|---|
   | incluida | "Valija incluida" | "Según la tarifa de la aerolínea · est." |
   | costo publicado | "Valija +US$ 70" / "Incluye valija +US$ 70" | "Tarifa publicada por la aerolínea · est." |
+  | costo publicado mínimo | "Valija desde +US$ 35" / "Incluye valija desde +US$ 35" | "Tarifa mínima publicada por la aerolínea · est." |
   | estimado genérico | "Valija ~+US$ 60" / "Incluye valija ~+US$ 60" | "Estimado genérico para vuelos nacionales / regionales / intercontinentales" |
   | no incluida | "Sin valija incluida" | "Costo de la valija sin dato · est." |
   | sin dato | "Valija: sin dato" | "No tenemos datos de esta aerolínea" |
 
-  El panel muestra al pie una leyenda de una línea con los cinco íconos: incluida · se suma · estimado genérico · no incluida · sin dato. Con el filtro prendido, el precio mostrado es el total con valija. *(Cambio 2026-11-26: reemplaza las etiquetas de texto.)*
+  El panel muestra al pie una leyenda de una línea con los cinco íconos: incluida · se suma · estimado genérico · no incluida · sin dato. Con el filtro prendido, el precio mostrado es el total con valija; si la tarifa es un mínimo, ese total también es un mínimo. *(Cambio 2026-11-26: reemplaza las etiquetas de texto. Se suma la fila "costo publicado mínimo" para no presentar un piso como monto exacto.)*
 - **R5.6** En pesos, el costo de la valija se convierte con la misma cotización que el vuelo (R6.2).
 
 ## R6. Moneda

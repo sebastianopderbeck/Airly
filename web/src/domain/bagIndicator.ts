@@ -45,6 +45,10 @@ const UNKNOWN: BagIndicatorView = {
 
 const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
 
+const MINIMUM_FEE_DETAIL = 'Tarifa mínima publicada por la aerolínea · est.'
+
+const MINIMUM_PREFIX = 'desde '
+
 const GENERIC_DETAIL_PREFIX = 'Estimado genérico para vuelos'
 
 const SCOPE_FLIGHTS: Record<RouteScope, string> = {
@@ -81,7 +85,12 @@ export const bagIndicator = (
 ): BagIndicatorView => {
   if (cost.kind === 'included') return INCLUDED
   if (cost.kind === 'fee' && feeLabel !== null) {
-    return { kind: 'fee', title: bagTitle(`+${feeLabel}`, withBag), detail: FEE_DETAIL }
+    const floor = cost.isMinimum ? MINIMUM_PREFIX : ''
+    return {
+      kind: 'fee',
+      title: bagTitle(`${floor}+${feeLabel}`, withBag),
+      detail: cost.isMinimum ? MINIMUM_FEE_DETAIL : FEE_DETAIL,
+    }
   }
   if (cost.kind === 'generic' && feeLabel !== null) {
     return {

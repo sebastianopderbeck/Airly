@@ -30,6 +30,14 @@ describe('displayPrice', () => {
     expect(displayPrice(feeFlight, { currency: 'USD', rates: null, withBag: true })).toBe(590)
   })
 
+  it('adds a per-leg fee once for each leg of that airline', () => {
+    const template = makeFlight().legs[0]
+    if (!template) throw new Error('fixture without legs')
+    const arLeg = { ...template, airline: { code: 'AR', name: 'Aerolíneas Argentinas' } }
+    const arFlight = makeFlight({ price: 520, legs: [arLeg, arLeg] })
+    expect(displayPrice(arFlight, { currency: 'USD', rates: null, withBag: true })).toBe(720)
+  })
+
   it('converts price plus fee with the same rate', () => {
     expect(displayPrice(feeFlight, { currency: 'ARS', rates: RATES, withBag: true })).toBe(914500)
   })

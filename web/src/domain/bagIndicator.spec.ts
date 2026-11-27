@@ -1,6 +1,9 @@
 import { BAG_LEGEND, bagIconStyle, bagIndicator, bagIndicatorLabel } from './bagIndicator'
 
 const FEE_DETAIL = 'Tarifa publicada por la aerolínea · est.'
+const MINIMUM_FEE_DETAIL = 'Tarifa mínima publicada por la aerolínea · est.'
+const EXACT_FEE = { kind: 'fee', usd: 70, isMinimum: false } as const
+const MINIMUM_FEE = { kind: 'fee', usd: 35, isMinimum: true } as const
 
 describe('bagIndicator', () => {
   it('shows an included bag the same way with the filter off and on', () => {
@@ -10,7 +13,7 @@ describe('bagIndicator', () => {
   })
 
   it('shows a published fee beside the fare with the filter off', () => {
-    expect(bagIndicator({ kind: 'fee', usd: 70 }, 'notIncluded', false, 'US$ 70', 'intercontinental')).toEqual({
+    expect(bagIndicator(EXACT_FEE, 'notIncluded', false, 'US$ 70', 'intercontinental')).toEqual({
       kind: 'fee',
       title: 'Valija +US$ 70',
       detail: FEE_DETAIL,
@@ -18,7 +21,7 @@ describe('bagIndicator', () => {
   })
 
   it('shows a published fee inside the total with the filter on', () => {
-    expect(bagIndicator({ kind: 'fee', usd: 70 }, 'notIncluded', true, 'US$ 70', 'intercontinental')).toEqual({
+    expect(bagIndicator(EXACT_FEE, 'notIncluded', true, 'US$ 70', 'intercontinental')).toEqual({
       kind: 'fee',
       title: 'Incluye valija +US$ 70',
       detail: FEE_DETAIL,
@@ -26,11 +29,31 @@ describe('bagIndicator', () => {
   })
 
   it('formats the fee in pesos', () => {
-    expect(bagIndicator({ kind: 'fee', usd: 70 }, 'notIncluded', true, '$ 108.500', 'intercontinental').title).toBe(
+    expect(bagIndicator(EXACT_FEE, 'notIncluded', true, '$ 108.500', 'intercontinental').title).toBe(
       'Incluye valija +$ 108.500',
     )
-    expect(bagIndicator({ kind: 'fee', usd: 70 }, 'notIncluded', false, '$ 108.500', 'intercontinental').title).toBe(
+    expect(bagIndicator(EXACT_FEE, 'notIncluded', false, '$ 108.500', 'intercontinental').title).toBe(
       'Valija +$ 108.500',
+    )
+  })
+
+  it('marks a minimum published fee as a floor with the filter off and on', () => {
+    expect(bagIndicator(MINIMUM_FEE, 'notIncluded', false, 'US$ 35', 'regional')).toEqual({
+      kind: 'fee',
+      title: 'Valija desde +US$ 35',
+      detail: MINIMUM_FEE_DETAIL,
+    })
+    expect(bagIndicator(MINIMUM_FEE, 'notIncluded', true, 'US$ 35', 'regional')).toEqual({
+      kind: 'fee',
+      title: 'Incluye valija desde +US$ 35',
+      detail: MINIMUM_FEE_DETAIL,
+    })
+  })
+
+  it('formats a minimum fee in pesos', () => {
+    expect(bagIndicator(MINIMUM_FEE, 'notIncluded', false, '$ 54.250', 'regional').title).toBe('Valija desde +$ 54.250')
+    expect(bagIndicator(MINIMUM_FEE, 'notIncluded', true, '$ 54.250', 'regional').title).toBe(
+      'Incluye valija desde +$ 54.250',
     )
   })
 
@@ -71,7 +94,7 @@ describe('bagIndicator', () => {
   })
 
   it('falls back to the status when a fee has no label', () => {
-    expect(bagIndicator({ kind: 'fee', usd: 70 }, 'notIncluded', true, null, 'intercontinental').kind).toBe('notIncluded')
+    expect(bagIndicator(EXACT_FEE, 'notIncluded', true, null, 'intercontinental').kind).toBe('notIncluded')
     expect(bagIndicator({ kind: 'generic', usd: 60 }, 'unknown', true, null, 'intercontinental').kind).toBe('unknown')
   })
 })

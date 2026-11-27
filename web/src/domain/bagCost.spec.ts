@@ -11,8 +11,18 @@ const includedPolicies = new Map<string, BaggagePolicy>([
   ['XX', { byScope: { intercontinental: 'included' }, source: 'https://xx.test', checkedAt: '2026-11-26' }],
 ])
 const testFees = new Map<string, BagFee>([
-  ['IB', { byScope: { intercontinental: 70 }, source: 'https://fees.test', checkedAt: '2026-11-26' }],
-  ['XX', { byScope: { intercontinental: 30 }, source: 'https://fees.test', checkedAt: '2026-11-26' }],
+  ['IB', { byScope: { intercontinental: { usd: 70, isMinimum: false } }, source: 'https://fees.test', checkedAt: '2026-11-26' }],
+  ['XX', { byScope: { intercontinental: { usd: 30, isMinimum: false } }, source: 'https://fees.test', checkedAt: '2026-11-26' }],
+  ['LA', { byScope: { intercontinental: { usd: 35, isMinimum: true } }, source: 'https://fees.test', checkedAt: '2026-11-26' }],
+  [
+    'AR',
+    {
+      byScope: { intercontinental: { usd: 100, isMinimum: false } },
+      perLeg: true,
+      source: 'https://fees.test',
+      checkedAt: '2026-11-26',
+    },
+  ],
 ])
 
 const flightWithLegs = (codes: string[]): Flight => {
@@ -23,7 +33,33 @@ const flightWithLegs = (codes: string[]): Flight => {
 
 describe('bagCost', () => {
   it('is the fee when the airline charges a known amount', () => {
-    expect(bagCost(flightWithLegs(['IB']), testPolicies, testFees)).toEqual({ kind: 'fee', usd: 70 })
+    expect(bagCost(flightWithLegs(['IB']), testPolicies, testFees)).toEqual({ kind: 'fee', usd: 70, isMinimum: false })
+  })
+
+  it('carries a minimum fee as a minimum', () => {
+    expect(bagCost(flightWithLegs(['LA']), testPolicies, testFees)).toEqual({ kind: 'fee', usd: 35, isMinimum: true })
+  })
+
+  it('charges a per-leg airline once for each of its legs', () => {
+    expect(bagCost(flightWithLegs(['AR']), testPolicies, testFees)).toEqual({ kind: 'fee', usd: 100, isMinimum: false })
+    expect(bagCost(flightWithLegs(['AR', 'AR']), testPolicies, testFees)).toEqual({
+      kind: 'fee',
+      usd: 200,
+      isMinimum: false,
+    })
+    expect(bagCost(flightWithLegs(['AR', 'IB']), testPolicies, testFees)).toEqual({
+      kind: 'fee',
+      usd: 100,
+      isMinimum: false,
+    })
+  })
+
+  it('charges other airlines once for the whole itinerary', () => {
+    expect(bagCost(flightWithLegs(['IB', 'IB']), testPolicies, testFees)).toEqual({
+      kind: 'fee',
+      usd: 70,
+      isMinimum: false,
+    })
   })
 
   it('is included when the policy includes the bag, even with a fee listed', () => {
@@ -31,7 +67,11 @@ describe('bagCost', () => {
   })
 
   it('falls back to the generic estimate for an airline without a fee', () => {
-    expect(bagCost(flightWithLegs(['ZZ']), testPolicies, testFees)).toEqual({ kind: 'generic', usd: 50 })
+    expect(bagCost(flightWithLegs(['ZZ']), testPolicies, testFees)).toEqual({ kind: 'generic', usd: 52.5 })
+  })
+
+  it('does not multiply the generic estimate by legs', () => {
+    expect(bagCost(flightWithLegs(['ZZ', 'ZZ']), testPolicies, testFees)).toEqual({ kind: 'generic', usd: 52.5 })
   })
 
   it('is unknown when no airline has a fee for the scope', () => {
@@ -45,5 +85,9 @@ describe('bagCost', () => {
 
   it('is unknown without legs', () => {
     expect(bagCost(makeFlight({ legs: [] }), testPolicies, testFees)).toEqual({ kind: 'unknown' })
+  })
+
+  it('charges Aerolíneas Argentinas per leg with the real table', () => {
+    expect(bagCost(flightWithLegs(['AR', 'AR']))).toEqual({ kind: 'fee', usd: 200, isMinimum: false })
   })
 })

@@ -69,7 +69,7 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
 
 - La valija facturada es una **estimación** ("est."), no un dato de la aerolínea. Se arma con dos tablas en `web/src/domain/`, cada fila con su fuente y la fecha en que se consultó:
   - `baggagePolicy.ts` dice si la tarifa más barata incluye valija, según aerolínea y tipo de ruta (cabotaje, regional o intercontinental).
-  - `bagFees.ts` guarda lo que cuesta agregar una valija despachada, en dólares.
+  - `bagFees.ts` guarda lo que cuesta agregar una valija despachada, en dólares. Las tarifas que la página oficial publica como "desde" quedan marcadas como **mínimas**, y el tooltip lo dice ("Valija desde +US$ 35", "Tarifa mínima publicada por la aerolínea · est."). Aerolíneas Argentinas cobra **por tramo**: su tarifa se suma una vez por cada tramo que vuela. Los montos publicados en pesos se pasaron a dólares con el oficial venta de 1625 ARS/USD del 2026-11-26 (JetSMART: $ 12.590 → US$ 7,75; Aerolíneas cabotaje: $ 42.350 → US$ 26,06).
 - Se asume que la valija **no está incluida salvo dato** que diga lo contrario. La aerolínea que cuenta es la del **primer tramo** del vuelo.
 - Con **🧳 Precio con valija (est.)** prendido, el precio de cada vuelo es su tarifa más la valija. El cálculo se hace en el navegador y no pide nada nuevo a la API. En pesos, la valija se convierte con la misma cotización que la tarifa.
 - Cada vuelo muestra un **ícono de valija** junto a la aerolínea, sin texto. El color y la marca dicen el caso:
