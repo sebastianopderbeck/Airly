@@ -448,6 +448,13 @@ describe('PriceStage', () => {
       expect(dayButton(31)).toHaveClass(dayClass('bar'))
     })
 
+    it('keeps each bar on the price level class of its calendar cell', () => {
+      renderStage({ view: 'chart' })
+      expect(dayButton(CHEAPEST_DAY)).toHaveClass(dayClass('bar'), dayClass('low'))
+      expect(dayButton(20)).toHaveClass(dayClass('bar'), dayClass('mid'))
+      expect(dayButton(31)).toHaveClass(dayClass('bar'), dayClass('high'))
+    })
+
     it('shows the hidden day axis only in the chart', () => {
       const { rerenderStage } = renderStage()
       const axis = stagePart('axis')

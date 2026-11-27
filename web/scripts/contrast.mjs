@@ -128,6 +128,9 @@ const graphicPairs = [
   ['price-mid', 'bag fee and generic bag icons'],
   ['price-high', 'bag not included icon'],
   ['text-muted', 'unknown bag icon'],
+  ['price-low', 'low chart bar border'],
+  ['price-mid', 'mid chart bar border'],
+  ['price-high', 'high chart bar border'],
 ].map(([foreground, where]) => ({
   where,
   foreground: token(foreground),

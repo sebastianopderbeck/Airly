@@ -282,12 +282,14 @@ Variables CSS con dos niveles:
 | `--color-border` | `#E4E1F7` | `#2A2650` |
 | `--color-primary` | `#5B4CF5` | `#A99BFF` |
 | `--color-on-primary` | `#FFFFFF` | `#120F2B` |
-| `--color-price-low` / `-bg` / `-bar` | `#067A4B` / `#E3F8EE` / `#12B76A` | `#3DDC97` / `rgba(61,220,151,.12)` / `#3DDC97` |
-| `--color-price-mid` / `-bg` / `-bar` | `#9A5B00` / `#FFF4DD` / `#F5A524` | `#FFC555` / `rgba(255,176,32,.10)` / `#FFB020` |
-| `--color-price-high` / `-bg` / `-bar` | `#C2281D` / `#FFE9E7` / `#F04438` | `#FF7A7A` / `rgba(255,92,92,.10)` / `#FF6B6B` |
+| `--color-price-low` / `-bg` | `#067A4B` / `#E3F8EE` | `#3DDC97` / `rgba(61,220,151,.12)` |
+| `--color-price-mid` / `-bg` | `#9A5B00` / `#FFF4DD` | `#FFC555` / `rgba(255,176,32,.10)` |
+| `--color-price-high` / `-bg` | `#C2281D` / `#FFE9E7` | `#FF7A7A` / `rgba(255,92,92,.10)` |
 | `--color-highlight-fast` / `-bg` (chip "⚡ Más rápido") | `#0B6B78` / `#DCF4F7` | `#5FD6E4` / `rgba(95,214,228,.12)` |
 | `--shadow-card` | `0 4px 14px rgba(91,76,245,.10)` | `none` |
 | `--ring-selected` | `0 0 0 2px rgba(91,76,245,.35)` | `0 0 14px rgba(169,155,255,.45), 0 0 0 1px #A99BFF` |
+
+> **Cambio 2026-11-26 (barras con los colores del calendario, R2.3):** cada barra se rellena con el `-bg` de su celda y lleva un borde de 2 px en el color de precio de la celda (`--color-price-*`), para que se vea sobre la superficie blanca y el morph celda a barra conserve el color. Los tokens `-bar` se eliminaron. El contraste del borde sobre `--color-surface` (mínimo 3:1) lo verifica `npm run contrast`.
 
 > **Cambio 2026-11-26 (paleta Índigo):** el usuario eligió la opción A del mockup de paletas, que reemplaza a Cielo / Pista nocturna. Los colores de precio no cambian. Si el chequeo de contraste lo exige, los valores se ajustan lo mínimo posible.
 

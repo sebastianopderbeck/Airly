@@ -120,6 +120,7 @@
 }
 
 .bar {
+  border-width: 2px;
   padding: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
@@ -131,15 +132,19 @@
 }
 
 .bar.low {
-  background: var(--color-price-low-bar);
+  border-color: var(--color-price-low);
 }
 
 .bar.mid {
-  background: var(--color-price-mid-bar);
+  border-color: var(--color-price-mid);
 }
 
 .bar.high {
-  background: var(--color-price-high-bar);
+  border-color: var(--color-price-high);
+}
+
+.bar.selected {
+  border-color: var(--color-primary);
 }
 
 .slot > .flag {
