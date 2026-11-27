@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  CYCLE_INTERVAL_MS,
-  flapDelay,
-  flapSequence,
-  replaceChar,
-} from '../../domain/splitFlap'
+import { CYCLE_INTERVAL_MS, flapDelay, flapSequence, replaceChar } from '../../domain/splitFlap'
 
 export interface SplitFlapOptions {
   random?: () => number
@@ -31,12 +26,15 @@ export const useSplitFlap = (
       timeouts.add(id)
     }
 
+    const showChar = (flapIndex: number, char: string) => (): void =>
+      setBoard((current) =>
+        current.target === target ? { target, shown: replaceChar(current.shown, flapIndex, char) } : current,
+      )
+
     const playCycle = (): void => {
       Array.from(target).forEach((letter, flapIndex) => {
         flapSequence(letter, flapIndex, random).forEach((char, step) => {
-          schedule(() => setBoard((current) =>
-              current.target === target ? { target, shown: replaceChar(current.shown, flapIndex, char) } : current,
-            ), flapDelay(flapIndex, step))
+          schedule(showChar(flapIndex, char), flapDelay(flapIndex, step))
         })
       })
     }
@@ -51,5 +49,5 @@ export const useSplitFlap = (
     }
   }, [target, random, reduced])
 
-  return board.target === target ? board.shown : target
+  return reduced || board.target !== target ? target : board.shown
 }
