@@ -85,6 +85,45 @@ describe('App', () => {
     expect(requestsTo(fetchMock, '/api/month')[0]?.searchParams.get('destination')).toBe('MIA')
   })
 
+  it('searches a welcome pick with the month chosen but not submitted in the form', async () => {
+    const lengthBefore = window.history.length
+    render(<App today={TODAY} />)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mes' }), 'Diciembre 2026')
+    expect(window.history.length).toBe(lengthBefore)
+    await userEvent.click(screen.getByRole('button', { name: 'Miami MIA' }))
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get('to')).toBe('MIA')
+    expect(params.get('month')).toBe('2026-12')
+    expect(window.history.length).toBe(lengthBefore + 1)
+    await waitFor(() => expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1))
+    const [request] = requestsTo(fetchMock, '/api/month')
+    expect(request?.searchParams.get('destination')).toBe('MIA')
+    expect(request?.searchParams.get('month')).toBe('2026-12')
+  })
+
+  it('searches a welcome pick from the origin chosen but not submitted in the form', async () => {
+    render(<App today={TODAY} />)
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Origen' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Origen' }), 'lis')
+    await userEvent.click(await screen.findByRole('option', { name: 'Lisboa · LIS' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Miami MIA' }))
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get('from')).toBe('LIS')
+    expect(params.get('to')).toBe('MIA')
+    await waitFor(() => expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1))
+    expect(requestsTo(fetchMock, '/api/month')[0]?.searchParams.get('origin')).toBe('LIS')
+  })
+
+  it('leaves out of the welcome chips the origin chosen in the form', async () => {
+    stubRoutes({ places: () => jsonResponse([madrid]) })
+    render(<App today={TODAY} />)
+    expect(screen.getByRole('button', { name: 'Madrid MAD' })).toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Origen' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Origen' }), 'mad')
+    await userEvent.click(await screen.findByRole('option', { name: 'Madrid Barajas · MAD' }))
+    expect(screen.queryByRole('button', { name: 'Madrid MAD' })).not.toBeInTheDocument()
+  })
+
   it('switches the theme with the toggle', async () => {
     render(<App today={TODAY} />)
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }))

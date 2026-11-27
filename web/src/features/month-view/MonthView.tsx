@@ -23,13 +23,23 @@ import styles from './MonthView.module.css'
 
 export interface MonthViewProps {
   state: SearchState
+  searchOrigin: string
   onStateChange: (patch: Partial<SearchState>) => void
+  onPickDestination: (code: string) => void
   rates: FxRates | null
   fxUpdatedAt: string | null
   today: Date
 }
 
-const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthViewProps): React.JSX.Element => {
+const MonthView = ({
+  state,
+  searchOrigin,
+  onStateChange,
+  onPickDestination,
+  rates,
+  fxUpdatedAt,
+  today,
+}: MonthViewProps): React.JSX.Element => {
   const { query, refresh, isRefreshing, refreshError } = useMonthFlights({
     from: state.from,
     to: state.to,
@@ -61,7 +71,6 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
     errorCode: query.isError ? errorCodeOf(query.error) : null,
   })
   const notice = monthNotice(status)
-  const handlePick = useCallback((to: string) => onStateChange({ to, day: null }), [onStateChange])
   const announcement = liveAnnouncement({
     isSearching: status === 'loading',
     cheapest,
@@ -75,7 +84,7 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
   )
 
   if (status === 'noRoute') {
-    return <Welcome origin={state.from} onPick={handlePick} />
+    return <Welcome origin={searchOrigin} onPick={onPickDestination} />
   }
 
   if (notice !== null) {

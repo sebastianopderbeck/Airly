@@ -1,75 +1,48 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { ChangeEvent } from 'react'
-import type { Place } from '../../api/types'
 import { allowedMonths, monthLabel } from '../../domain/monthRange'
+import { draftSearch, placeDraft } from '../../domain/searchDraft'
+import type { DraftPatch, SearchDraft, SearchRequest } from '../../domain/searchDraft'
 import { Button, Card, Field } from '../../design-system'
 import PlaceCombobox from './PlaceCombobox'
 import styles from './SearchBar.module.css'
 
 export interface SearchBarProps {
-  from: Place | null
-  to: Place | null
-  fromCode: string
-  toCode: string | null
-  month: string
+  draft: SearchDraft
   today: Date
   isSearching: boolean
-  onSubmit: (next: { from: string; to: string; month: string }) => void
+  onDraftChange: (patch: DraftPatch) => void
+  onSubmit: (request: SearchRequest) => void
 }
 
-interface Endpoint {
-  place: Place | null
-  code: string | null
-}
-
-const SearchBar = ({
-  from,
-  to,
-  fromCode,
-  toCode,
-  month,
-  today,
-  isSearching,
-  onSubmit,
-}: SearchBarProps): React.JSX.Element => {
-  const [pickedOrigin, setOrigin] = useState<Endpoint | null>(null)
-  const [pickedDestination, setDestination] = useState<Endpoint | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState(month)
+const SearchBar = ({ draft, today, isSearching, onDraftChange, onSubmit }: SearchBarProps): React.JSX.Element => {
   const months = useMemo(() => allowedMonths(today), [today])
-
-  const origin = pickedOrigin ?? { place: from, code: fromCode }
-  const destination = pickedDestination ?? { place: to, code: toCode }
-
-  const originCode = origin.code
-  const destinationCode = destination.code
-  const canSubmit =
-    !isSearching && originCode !== null && destinationCode !== null && originCode !== destinationCode
+  const request = draftSearch(draft)
+  const canSubmit = !isSearching && request !== null
 
   const handleSubmit = (): void => {
-    if (originCode !== null && destinationCode !== null) {
-      onSubmit({ from: originCode, to: destinationCode, month: selectedMonth })
-    }
+    if (request !== null) onSubmit(request)
   }
 
   return (
     <Card padding="sm" className={styles['search']}>
       <PlaceCombobox
         label="Origen"
-        selected={origin.place}
-        fallbackCode={origin.code}
-        onChange={(place) => setOrigin({ place, code: place.code })}
+        selected={draft.origin.place}
+        fallbackCode={draft.origin.code}
+        onChange={(place) => onDraftChange({ origin: placeDraft(place) })}
       />
       <PlaceCombobox
         label="Destino"
-        selected={destination.place}
-        fallbackCode={destination.code}
-        onChange={(place) => setDestination({ place, code: place.code })}
+        selected={draft.destination?.place ?? null}
+        fallbackCode={draft.destination?.code ?? null}
+        onChange={(place) => onDraftChange({ destination: placeDraft(place) })}
       />
       <Field label="Mes">
         <select
           className={styles['month']}
-          value={selectedMonth}
-          onChange={(event: ChangeEvent<HTMLSelectElement>) => setSelectedMonth(event.target.value)}
+          value={draft.month}
+          onChange={(event: ChangeEvent<HTMLSelectElement>) => onDraftChange({ month: event.target.value })}
         >
           {months.map((value) => (
             <option key={value} value={value}>

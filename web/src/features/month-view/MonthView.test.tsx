@@ -131,7 +131,9 @@ const Harness = ({ initial }: HarnessProps): React.JSX.Element => {
   return (
     <MonthView
       state={state}
+      searchOrigin={state.from}
       onStateChange={handleStateChange}
+      onPickDestination={(to) => handleStateChange({ to, day: null })}
       rates={fx.rates}
       fxUpdatedAt={fx.updatedAt}
       today={TODAY}
