@@ -28,7 +28,7 @@
 - **Copy (R10.3):** interfaz en español con estos textos exactos:
   - Buscar: `Buscar`, `Buscando en todos los proveedores…`;
   - filtros y vistas: `Directo`, `Hasta 1 escala`, `🧳 Valija incluida (est.)`, `Calendario`, `Gráfico`;
-  - vuelo: `Ver ofertas ↗`, `Valija incluida · est.`, `Sin valija · est.`, `Valija: sin dato · est.`, `Autotransferencia`;
+  - vuelo: `⚖ Más justo`, `★ Más barato`, `⚡ Más rápido`, nombre accesible de la fila `<aerolíneas>, <precio>, abre Google Flights en otra pestaña`, `Valija incluida · est.`, `Sin valija · est.`, `Valija: sin dato · est.`, `Autotransferencia`;
   - estados: `No hay vuelos con estos filtros este día.`, `Probá con otro día o sacá un filtro.`, `No se pudo consultar`, `Elegí un destino para ver el mes`.
 - **Plataforma:** macOS, escritorio de 1024 px o más (R10.2). Web en `:5173` con proxy `/api` → `http://127.0.0.1:8787`; API en `:8787`.
 - **Datos:** 1 adulto, turista, solo ida, USD, `language="es-419"`, `country="AR"`, `MaxStops.ONE_STOP_OR_FEWER`. Caché por día de 6 h, cotización 1 h, 4 workers.

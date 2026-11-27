@@ -28,7 +28,8 @@ La web corre en el puerto 5173 y manda `/api` a la API, que corre en el puerto 8
 
 - **Bienvenida.** Sin destino, en lugar del calendario aparece "¿A dónde querés volar?": un avión traza una ruta en arco y cae un pin con un destino sugerido, que cambia cada 4 segundos y resalta su chip. Los chips (Madrid, Miami, Río de Janeiro, Santiago, Nueva York, Roma, Bariloche y Cancún, sin el origen) buscan ese destino con el origen y el mes que estén elegidos en la barra, aunque todavía no hayas tocado **Buscar**. Con "Reducir movimiento" la ruta queda dibujada y el destino no cambia.
 - **Búsqueda.** Mientras se consultan los precios, un tablero de partidas gira sus letras hasta mostrar los códigos de la búsqueda (por ejemplo BUE ✈ MAD) y los días del calendario brillan en carga.
-- **Calendario y gráfico.** El calendario muestra el precio mínimo de cada día con su color y una ★ en el más barato. En **Gráfico**, cada día es una barra; a la izquierda hay un eje con el mínimo, el medio y el máximo del mes (`664`, `1,26k`, `950k`, `1,18M`) y líneas guía; el día más barato y el elegido llevan un cartel con su precio; cada barra muestra precio y día en un tooltip al pasar el mouse o enfocarla; y debajo va el resumen "Mín · Promedio · Máx". Todos los montos son enteros, también con la valija sumada.
+- **Calendario y gráfico.** El calendario muestra el precio mínimo de cada día con su color y una ★ en el más barato. El día con el vuelo más justo del mes lleva borde punteado y un ⚖, y también el ⚖ sobre su barra en **Gráfico**. Debajo va la leyenda "★ día más barato · ⚖ día con el vuelo más justo". En **Gráfico**, cada día es una barra con el mismo color que su celda del calendario (relleno suave y borde en el color del precio); a la izquierda hay un eje con el mínimo, el medio y el máximo del mes (`664`, `1,26k`, `950k`, `1,18M`) y líneas guía; el día más barato y el elegido llevan un cartel con su precio; cada barra muestra precio y día en un tooltip al pasar el mouse o enfocarla; y debajo va el resumen "Mín · Promedio · Máx". Todos los montos son enteros, también con la valija sumada.
+- **Panel del día.** Ordena los vuelos: más justo, más barato, más rápido y el resto por precio. Cada uno de esos tres lleva su chip: "⚖ Más justo", "★ Más barato" y "⚡ Más rápido". "Más justo" es el mejor equilibrio entre precio y tiempo de vuelo: se escalan precio y duración de 0 a 1 dentro del día, gana la suma más baja y, si empatan, el más barato y después el más rápido. El ⚖ del calendario siempre coincide con el chip "⚖ Más justo" de ese día. Toda la fila es un link a Google Flights, y el ícono de valija abre su tooltip sin abrir el link.
 
 ## Comandos
 
@@ -44,7 +45,7 @@ Desde la raíz, para la web:
 - `npm --prefix web run build`: chequea los tipos y arma la web en `web/dist/`.
 - `npm --prefix web run storybook`: abre el Design System en <http://localhost:6006>, con cada componente en tema claro y oscuro.
 - `npm --prefix web run build-storybook`: arma Storybook estático en `web/storybook-static/`.
-- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` y los fondos compuestos que usan los componentes (chips activos, badges, celdas del calendario) cumplan contraste WCAG AA en los dos temas: 4,5:1 para texto y 3:1 para los íconos de valija.
+- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` y los fondos compuestos que usan los componentes (chips activos, badges, celdas del calendario) cumplan contraste WCAG AA en los dos temas: 4,5:1 para texto (también los chips de vuelo destacado) y 3:1 para los íconos de valija y los bordes de las barras del gráfico.
 - `npx --prefix web tsc --noEmit -p web/tsconfig.app.json`: chequea los tipos sin generar archivos.
 
 Para un solo archivo de tests:
@@ -100,7 +101,9 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
    - queda elegido el día más barato;
    - **Directo** y **🧳 Precio con valija** cambian los precios al instante, con un solo `GET /api/month` en la pestaña Network;
    - **Calendario** ↔ **Gráfico** transforma cada día en su barra y mantiene el día elegido; el gráfico muestra el eje, los carteles, el tooltip de cada barra y el resumen, sin decimales también con **Precio con valija**;
-   - **Ver ofertas ↗** abre en otra pestaña la página del vuelo en Google Flights;
+   - el día con el vuelo más justo muestra borde punteado y ⚖, con la leyenda "★ día más barato · ⚖ día con el vuelo más justo", y en **Gráfico** las barras tienen el color de su celda;
+   - el panel del día ordena más justo, más barato y más rápido primero, con sus chips, y el "⚖ Más justo" coincide con el día marcado;
+   - al pasar el mouse o tabular por un vuelo aparecen la barra a la izquierda, el corrimiento del contenido, el precio en el color primario y el chevron ›; un click en cualquier parte de la fila abre el vuelo en Google Flights en otra pestaña; el ícono de valija abre su tooltip sin abrir el link;
    - las flechas del mes hacen entrar el mes nuevo desde el lado tocado;
    - **US$** / **$** convierte los precios y muestra la cotización usada;
    - ☾ cambia el tema con un círculo que se expande, y el tema se mantiene al recargar;
