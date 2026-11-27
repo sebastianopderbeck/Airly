@@ -68,6 +68,12 @@ const dayButtons = (): HTMLElement[] => within(monthGroup()).getAllByRole('butto
 const dayButton = (day: number): HTMLElement =>
   screen.getByRole('button', { name: (name) => name.startsWith(`${formatDayTitle(dateOf(day))},`) })
 
+const daySlot = (day: number): HTMLElement => {
+  const slot = dayButton(day).parentElement?.parentElement
+  if (slot === null || slot === undefined) throw new Error(`No slot for day ${day}`)
+  return slot
+}
+
 const ariaLabels = (buttons: HTMLElement[]): Array<string | null> =>
   buttons.map((button) => button.getAttribute('aria-label'))
 
@@ -239,6 +245,68 @@ describe('PriceStage', () => {
     })
   })
 
+  describe('chart costs', () => {
+    const chartText = (text: string): HTMLElement | null => screen.queryByText(text)
+
+    it('shows the price axis with the minimum, middle and maximum of the month', () => {
+      renderStage({ view: 'chart' })
+      const plot = stagePart('plot')
+      expect(plot).toHaveAttribute('aria-hidden', 'true')
+      expect(plot).toHaveClass(stageClass('plot-visible'))
+      const labels = [...plot.querySelectorAll(`.${stageClass('plot-label')}`)].map((label) => label.textContent)
+      expect(labels).toEqual(['520', '638', '755'])
+      expect(plot.querySelectorAll(`.${stageClass('guide')}`)).toHaveLength(3)
+    })
+
+    it('hides the price axis in the calendar', () => {
+      renderStage()
+      expect(stagePart('plot')).not.toHaveClass(stageClass('plot-visible'))
+      expect(screen.queryByText(/^Mín /)).not.toBeInTheDocument()
+      expect(chartText('★ US$ 520')).not.toBeInTheDocument()
+    })
+
+    it('draws a single guide when every price is equal', () => {
+      renderStage({ view: 'chart', range: { min: 600, max: 600 } })
+      expect(stagePart('plot').querySelectorAll(`.${stageClass('guide')}`)).toHaveLength(1)
+    })
+
+    it('flags the cheapest day with a star and the selected day with its price', () => {
+      renderStage({ view: 'chart', selectedDate: dateOf(12) })
+      expect(chartText('★ US$ 520')).toBeInTheDocument()
+      expect(chartText('US$ 660')).toBeInTheDocument()
+      expect(document.querySelectorAll(`.${dayClass('flag')}`)).toHaveLength(2)
+    })
+
+    it('shows a single starred flag when the cheapest day is the selected one', () => {
+      renderStage({ view: 'chart' })
+      expect(document.querySelectorAll(`.${dayClass('flag')}`)).toHaveLength(1)
+      expect(chartText('★ US$ 520')).toBeInTheDocument()
+    })
+
+    it('summarizes the month under the chart', () => {
+      renderStage({ view: 'chart' })
+      expect(screen.getByText('Mín US$ 520 · Promedio US$ 687 · Máx US$ 755')).toBeInTheDocument()
+    })
+
+    it('omits the summary when no day has a price', () => {
+      renderStage({ view: 'chart', summaries: [], range: null, cheapestDate: null, selectedDate: null })
+      expect(screen.queryByText(/^Mín /)).not.toBeInTheDocument()
+    })
+
+    it('shows the price and the day in a tooltip when a bar is focused', async () => {
+      renderStage({ view: 'chart' })
+      await userEvent.tab()
+      expect(screen.getByRole('tooltip')).toHaveTextContent('US$ 520 · Sábado 6 de marzo')
+      expect(dayButton(CHEAPEST_DAY)).not.toHaveAttribute('aria-describedby')
+    })
+
+    it('does not show a tooltip in the calendar', async () => {
+      renderStage()
+      await userEvent.tab()
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+  })
+
   describe('data updates', () => {
     it('keeps the same day buttons when new data arrives', async () => {
       const { rerenderStage } = renderStage()
@@ -316,18 +384,18 @@ describe('PriceStage', () => {
 
     it('places calendar days on the Monday-first grid', () => {
       renderStage()
-      expect(dayButton(CHEAPEST_DAY)).toHaveStyle({ gridColumnStart: '6', gridRowStart: '1' })
-      expect(dayButton(31)).toHaveStyle({ gridColumnStart: '3', gridRowStart: '5' })
-      expect(dayButton(31).style.height).toBe('')
+      expect(daySlot(CHEAPEST_DAY)).toHaveStyle({ gridColumnStart: '6', gridRowStart: '1' })
+      expect(daySlot(31)).toHaveStyle({ gridColumnStart: '3', gridRowStart: '5' })
+      expect(daySlot(31).style.height).toBe('')
       expect(dayButton(31)).not.toHaveClass(dayClass('bar'))
     })
 
     it('turns each day into a bar sized by its price in the chart', () => {
       renderStage({ view: 'chart' })
-      expect(dayButton(CHEAPEST_DAY).style.height).toBe('15%')
-      expect(dayButton(31).style.height).toBe('100%')
-      expect(dayButton(EMPTY_DAY).style.height).toBe('4%')
-      expect(dayButton(31).style.gridColumnStart).toBe('')
+      expect(daySlot(CHEAPEST_DAY).style.height).toBe('15%')
+      expect(daySlot(31).style.height).toBe('100%')
+      expect(daySlot(EMPTY_DAY).style.height).toBe('4%')
+      expect(daySlot(31).style.gridColumnStart).toBe('')
       expect(dayButton(31)).toHaveClass(dayClass('bar'))
     })
 

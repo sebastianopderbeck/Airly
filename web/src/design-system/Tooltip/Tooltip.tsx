@@ -11,10 +11,11 @@ export interface TooltipProps {
   content: ReactNode
   children: ReactElement<TooltipTriggerProps>
   describesTrigger?: boolean
+  disabled?: boolean
 }
 
-const Tooltip = ({ content, children, describesTrigger = true }: TooltipProps): React.JSX.Element => {
-  const { tooltipId, isOpen, bubbleRef, handlers } = useTooltip()
+const Tooltip = ({ content, children, describesTrigger = true, disabled = false }: TooltipProps): React.JSX.Element => {
+  const { tooltipId, isOpen, bubbleRef, handlers } = useTooltip(disabled)
   const ownDescription = children.props['aria-describedby']
   const describedBy = ownDescription === undefined ? tooltipId : `${ownDescription} ${tooltipId}`
   const trigger = describesTrigger ? cloneElement(children, { 'aria-describedby': describedBy }) : children

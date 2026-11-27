@@ -1,3 +1,4 @@
+import { barTooltip, chartFlagLabel } from './chartText'
 import { formatPrice } from './currency'
 import type { CurrencyCode } from './currency'
 import { dayAriaLabel, formatDayTitle } from './flightText'
@@ -22,6 +23,8 @@ export interface DayView {
   isCheapest: boolean
   label: string
   barHeightPercent: number
+  flagLabel: string | null
+  tooltip: string | null
 }
 
 export interface DayViewInput {
@@ -67,6 +70,8 @@ const toDayView = (
     price: summary.minPrice,
     isCheapest,
     label: dayLabel(summary, isCheapest, input),
+    flagLabel: input.isLoading || summary.minPrice === null ? null : chartFlagLabel(summary.minPrice, input.currency, isCheapest),
+    tooltip: input.isLoading || summary.minPrice === null ? null : barTooltip(cell.date, summary.minPrice, input.currency),
     barHeightPercent: input.isLoading ? LOADING_BAR_PERCENT : barHeight(summary.minPrice, input.range),
   }
 }

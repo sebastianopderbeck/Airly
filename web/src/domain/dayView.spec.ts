@@ -87,4 +87,16 @@ describe('buildDayViews', () => {
     const loading = buildDayViews(monthGrid('2027-03'), { ...input, isLoading: true })
     expect(viewOf(loading, 6)).toMatchObject({ label: 'Sábado 6 de marzo', barHeightPercent: 100 })
   })
+
+  it('builds the chart flag and tooltip texts for priced days only', () => {
+    expect(viewOf(views, 6)).toMatchObject({ flagLabel: '★ US$ 520', tooltip: 'US$ 520 · Sábado 6 de marzo' })
+    expect(viewOf(views, 7)).toMatchObject({ flagLabel: 'US$ 640', tooltip: 'US$ 640 · Domingo 7 de marzo' })
+    expect(viewOf(views, 8)).toMatchObject({ flagLabel: null, tooltip: null })
+    expect(viewOf(views, 10)).toMatchObject({ flagLabel: null, tooltip: null })
+  })
+
+  it('has no flag or tooltip while loading', () => {
+    const loading = buildDayViews(monthGrid('2027-03'), { ...input, isLoading: true })
+    expect(viewOf(loading, 6)).toMatchObject({ flagLabel: null, tooltip: null })
+  })
 })

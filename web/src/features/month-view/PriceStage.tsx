@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { Fragment, useCallback, useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -6,10 +6,13 @@ import type { Transition, Variants } from 'motion/react'
 import { DepartureBoard } from '../../design-system'
 import { formatCellPrice } from '../../domain/cellPrice'
 import { axisDayNumbers } from '../../domain/chartAxis'
+import { chartTicks, compactAxisLabel } from '../../domain/chartScale'
+import { statsSummary } from '../../domain/chartText'
 import type { CurrencyCode } from '../../domain/currency'
 import { buildDayViews } from '../../domain/dayView'
 import type { PriceRange } from '../../domain/dayView'
 import type { DaySummary } from '../../domain/monthPrices'
+import { monthStats } from '../../domain/monthStats'
 import { WEEKDAY_HEADERS, monthGrid, monthLabel } from '../../domain/monthRange'
 import type { LevelThresholds } from '../../domain/priceLevel'
 import type { ViewMode } from '../../domain/searchState'
@@ -74,7 +77,12 @@ const PriceStage = ({
   )
   const axisDays = useMemo(() => axisDayNumbers(cells.length), [cells])
 
+  const ticks = useMemo(() => (range === null ? [] : chartTicks(range)), [range])
+  const stats = useMemo(() => monthStats(summaries), [summaries])
+
   const isChart = view === 'chart'
+  const summary =
+    isChart && !isLoading && stats !== null ? <p className={styles['summary']}>{statsSummary(stats, currency)}</p> : null
   const axisColumns: CSSProperties = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const loader = isLoading ? (
     <motion.div
@@ -108,6 +116,19 @@ const PriceStage = ({
             exit="exit"
             transition={SWIPE_TRANSITION}
           >
+            <div
+              aria-hidden="true"
+              className={clsx(styles['plot'], { [styles['plot-visible'] ?? '']: isChart && !isLoading })}
+            >
+              {ticks.map((tick) => (
+                <Fragment key={tick.value}>
+                  <span className={styles['guide']} style={{ bottom: `${tick.percent}%` }} />
+                  <span className={styles['plot-label']} style={{ bottom: `${tick.percent}%` }}>
+                    {compactAxisLabel(tick.value, currency)}
+                  </span>
+                </Fragment>
+              ))}
+            </div>
             <div
               role="group"
               aria-label={`Precios de ${monthLabel(month)}`}
@@ -148,6 +169,7 @@ const PriceStage = ({
         </AnimatePresence>
         <AnimatePresence>{loader}</AnimatePresence>
       </div>
+      {summary}
     </div>
   )
 }

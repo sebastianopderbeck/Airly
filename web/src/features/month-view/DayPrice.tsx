@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent } from 'react'
 import clsx from 'clsx'
 import { motion, useAnimationControls, useIsPresent, useReducedMotion } from 'motion/react'
 import type { Variants } from 'motion/react'
-import { AnimatedPrice, Skeleton } from '../../design-system'
+import { AnimatedPrice, Skeleton, Tooltip } from '../../design-system'
 import type { DayView } from '../../domain/dayView'
 import type { DayState } from '../../domain/monthPrices'
 import type { ViewMode } from '../../domain/searchState'
@@ -114,6 +114,7 @@ const DayPrice = ({
     [styles['cheapest'] ?? '']: showsPrices && day.isCheapest,
     [styles['selected'] ?? '']: isSelected,
   })
+  const showsFlag = view === 'chart' && showsPrices && day.flagLabel !== null && (day.isCheapest || isSelected)
   const content = isLoading ? (
     <Skeleton className={styles['skeleton']} />
   ) : (
@@ -123,27 +124,33 @@ const DayPrice = ({
     </>
   )
 
+  const flag = showsFlag ? <span className={styles['flag']}>{day.flagLabel}</span> : null
+
   return (
-    <motion.button
-      ref={buttonRef}
-      type="button"
-      layout
-      initial={false}
-      animate={controls}
-      variants={ENTRY_VARIANTS}
-      custom={entryDelay}
-      transition={{ layout: morphTransition }}
-      style={placement}
-      className={className}
-      aria-label={day.label}
-      aria-pressed={isSelected}
-      disabled={!isInteractive}
-      tabIndex={tabIndex}
-      onClick={() => onSelect(day.date)}
-      onKeyDown={(event) => onKeyDown(event, day.date)}
-    >
-      {content}
-    </motion.button>
+    <div className={styles['slot']} style={placement}>
+      <Tooltip content={day.tooltip} describesTrigger={false} disabled={view !== 'chart' || day.tooltip === null}>
+        <motion.button
+          ref={buttonRef}
+          type="button"
+          layout
+          initial={false}
+          animate={controls}
+          variants={ENTRY_VARIANTS}
+          custom={entryDelay}
+          transition={{ layout: morphTransition }}
+          className={className}
+          aria-label={day.label}
+          aria-pressed={isSelected}
+          disabled={!isInteractive}
+          tabIndex={tabIndex}
+          onClick={() => onSelect(day.date)}
+          onKeyDown={(event) => onKeyDown(event, day.date)}
+        >
+          {content}
+        </motion.button>
+      </Tooltip>
+      {flag}
+    </div>
   )
 }
 

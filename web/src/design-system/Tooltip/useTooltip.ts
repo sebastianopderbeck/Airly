@@ -43,13 +43,13 @@ const placeBubble = (bubble: HTMLElement): void => {
   bubble.dataset['side'] = side
 }
 
-const useTooltip = (): UseTooltipResult => {
+const useTooltip = (disabled: boolean): UseTooltipResult => {
   const tooltipId = useId()
   const bubbleRef = useRef<HTMLSpanElement>(null)
   const [isHovered, setIsHovered] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
   const [isDismissed, setIsDismissed] = useState(false)
-  const isOpen = (isHovered || isFocused) && !isDismissed
+  const isOpen = (isHovered || isFocused) && !isDismissed && !disabled
 
   useLayoutEffect(() => {
     const bubble = bubbleRef.current

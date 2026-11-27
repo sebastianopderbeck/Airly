@@ -104,4 +104,16 @@ describe('Tooltip', () => {
     act(() => trigger().blur())
     expect(screen.getByRole('tooltip')).toBeInTheDocument()
   })
+
+  it('never opens when disabled', async () => {
+    render(
+      <Tooltip content="Valija incluida" disabled>
+        <span tabIndex={0} role="img" aria-label="Valija">
+          🧳
+        </span>
+      </Tooltip>,
+    )
+    await userEvent.tab()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
 })
