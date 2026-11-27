@@ -268,6 +268,31 @@ describe('MonthView', () => {
     expect(screen.getByText('Mín US$ 678 · Promedio US$ 695 · Máx US$ 712')).toBeInTheDocument()
   })
 
+  it('moves the cheapest-day star when the bag filter turns on', async () => {
+    const aerolineasCheap = makeFlight({
+      id: 'AR-2027-03-06',
+      price: 520,
+      stops: 0,
+      layovers: [],
+      legs: [leg('AR', 'Aerolíneas Argentinas', 'EZE', 'MAD', '2027-03-06T23:55:00', '2027-03-07T16:10:00')],
+    })
+    const latamDearer = makeFlight({ id: 'LA-2027-03-09', price: 560 })
+    const starMonth = makeMonth({
+      month: '2027-03',
+      days: [marchDay(6, [aerolineasCheap], hoursAgo(1)), marchDay(9, [latamDearer], hoursAgo(1))],
+    })
+    renderMonthView({ month: () => jsonResponse(starMonth) })
+    expect(
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Martes 9 de marzo, US$ 560' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija (est.)' }))
+    expect(
+      await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 595, el más barato' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 620' })).toBeInTheDocument()
+  })
+
   it('ARS converts with tarjeta and shows fx note', async () => {
     renderMonthView({}, { currency: 'ARS' })
     expect(
