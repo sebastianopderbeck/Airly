@@ -375,15 +375,15 @@ describe('MonthView', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled()
   })
 
-  it('asks for a destination and does not request the month without one', () => {
+  it('shows the welcome and does not request the month without a destination', () => {
     const { fetchMock } = renderMonthView({}, { to: null })
-    expect(screen.getByText('Elegí un destino para ver el mes')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '¿A dónde querés volar?' })).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(0)
   })
 
-  it('asks for a destination when it equals the origin', () => {
+  it('shows the welcome when the destination equals the origin', () => {
     const { fetchMock } = renderMonthView({}, { to: 'BUE' })
-    expect(screen.getByText('Elegí un destino para ver el mes')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '¿A dónde querés volar?' })).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(0)
   })
 

@@ -67,10 +67,22 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the empty state and does not request the month without a destination', () => {
+  it('shows the welcome and does not request the month without a destination', () => {
     render(<App today={TODAY} />)
-    expect(screen.getByText('Elegí un destino para ver el mes')).toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: '¿A dónde querés volar?' })).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/month')).toHaveLength(0)
+  })
+
+  it('searches the suggested destination on chip click, adding one history entry', async () => {
+    const lengthBefore = window.history.length
+    render(<App today={TODAY} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Miami MIA' }))
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get('to')).toBe('MIA')
+    expect(params.get('from')).toBe('BUE')
+    expect(window.history.length).toBe(lengthBefore + 1)
+    await waitFor(() => expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1))
+    expect(requestsTo(fetchMock, '/api/month')[0]?.searchParams.get('destination')).toBe('MIA')
   })
 
   it('switches the theme with the toggle', async () => {

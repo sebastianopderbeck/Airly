@@ -10,6 +10,7 @@ import { oldestFetchedAt } from '../../domain/monthPrices'
 import { monthNotice, monthStatus } from '../../domain/monthStatus'
 import { searchableDestination } from '../../domain/searchState'
 import type { SearchState } from '../../domain/searchState'
+import Welcome from '../welcome/Welcome'
 import DayPanel from './DayPanel'
 import FiltersBar from './FiltersBar'
 import FreshnessNote from './FreshnessNote'
@@ -60,6 +61,7 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
     errorCode: query.isError ? errorCodeOf(query.error) : null,
   })
   const notice = monthNotice(status)
+  const handlePick = useCallback((to: string) => onStateChange({ to, day: null }), [onStateChange])
   const announcement = liveAnnouncement({
     isSearching: status === 'loading',
     cheapest,
@@ -71,6 +73,10 @@ const MonthView = ({ state, onStateChange, rates, fxUpdatedAt, today }: MonthVie
       {announcement}
     </p>
   )
+
+  if (status === 'noRoute') {
+    return <Welcome origin={state.from} onPick={handlePick} />
+  }
 
   if (notice !== null) {
     const retry = notice.canRetry ? <Button onClick={() => void query.refetch()}>Reintentar</Button> : undefined
