@@ -39,10 +39,6 @@ describe('monthStatus', () => {
 })
 
 describe('monthNotice', () => {
-  it('asks for a destination without retry', () => {
-    expect(monthNotice('noRoute')).toMatchObject({ title: 'Elegí un destino para ver el mes', canRetry: false })
-  })
-
   it('explains the Google block and offers a retry', () => {
     expect(monthNotice('blocked')).toMatchObject({
       title: 'Google pidió verificación y bloqueó la búsqueda',
@@ -59,5 +55,9 @@ describe('monthNotice', () => {
   it('has no notice while loading or ready', () => {
     expect(monthNotice('loading')).toBeNull()
     expect(monthNotice('ready')).toBeNull()
+  })
+
+  it('has no notice without a route, where the welcome shows instead', () => {
+    expect(monthNotice('noRoute')).toBeNull()
   })
 })

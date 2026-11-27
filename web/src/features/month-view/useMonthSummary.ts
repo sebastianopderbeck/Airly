@@ -13,13 +13,9 @@ export interface MonthSummaryInput {
   rates: FxRates | null
 }
 
-export interface MonthSummary extends MonthOverview {
-  toPrice: (flight: Flight) => number | null
-}
-
 const NO_DAYS: readonly DayResult[] = []
 
-const useMonthSummary = ({ data, filters, currency, rates }: MonthSummaryInput): MonthSummary => {
+const useMonthSummary = ({ data, filters, currency, rates }: MonthSummaryInput): MonthOverview => {
   const { stops, withBag } = filters
   const toPrice = useCallback(
     (flight: Flight) => displayPrice(flight, { currency, rates, withBag }),
@@ -27,7 +23,7 @@ const useMonthSummary = ({ data, filters, currency, rates }: MonthSummaryInput):
   )
 
   return useMemo(
-    () => (({ ...monthOverview(data?.days ?? NO_DAYS, { stops, withBag }, toPrice), toPrice })),
+    () => monthOverview(data?.days ?? NO_DAYS, { stops, withBag }, toPrice),
     [data, stops, withBag, toPrice],
   )
 }

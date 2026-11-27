@@ -42,8 +42,14 @@ describe('useMonthSummary', () => {
     const { result } = renderHook(() =>
       useMonthSummary({ data, filters: DEFAULT_FILTERS, currency: 'ARS', rates: RATES }),
     )
-    expect(result.current.toPrice(domestic('x', 100))).toBe(119000)
-    expect(result.current.toPrice(international('y', 100))).toBe(155000)
+    expect(result.current.summaries.map((summary) => summary.minPrice)).toEqual([357000, 387500, 434000])
+  })
+
+  it('exposes only the month overview', () => {
+    const { result } = renderHook(() =>
+      useMonthSummary({ data, filters: DEFAULT_FILTERS, currency: 'USD', rates: RATES }),
+    )
+    expect(Object.keys(result.current)).not.toContain('toPrice')
   })
 
   it('is empty without data', () => {

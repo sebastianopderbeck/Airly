@@ -10,7 +10,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const TitleOnly: Story = { args: { title: 'Elegí un destino para ver el mes' } }
+export const TitleOnly: Story = { args: { title: 'No pudimos traer los precios' } }
 
 export const Complete: Story = {
   args: {

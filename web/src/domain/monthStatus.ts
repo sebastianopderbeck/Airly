@@ -18,7 +18,6 @@ export interface MonthNotice {
 }
 
 const MONTH_NOTICES: ReadonlyMap<MonthStatus, MonthNotice> = new Map<MonthStatus, MonthNotice>([
-  ['noRoute', { icon: '🧭', title: 'Elegí un destino para ver el mes', canRetry: false }],
   [
     'blocked',
     {
