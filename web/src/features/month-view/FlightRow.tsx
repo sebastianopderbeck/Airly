@@ -1,8 +1,11 @@
 import { motion } from 'motion/react'
 import type { Variants } from 'motion/react'
 import type { Flight } from '../../api/types'
+import clsx from 'clsx'
 import { Badge } from '../../design-system'
 import type { BagIndicatorView } from '../../domain/bagIndicator'
+import { HIGHLIGHT_CHIPS } from '../../domain/dayPanel'
+import type { Highlight } from '../../domain/fairness'
 import { airlinesLabel, formatDuration, formatSchedule, formatStops } from '../../domain/flightText'
 import BagIndicator from './BagIndicator'
 import styles from './FlightRow.module.css'
@@ -11,6 +14,7 @@ export interface FlightRowProps {
   flight: Flight
   price: string
   bag: BagIndicatorView
+  highlights?: Highlight[]
 }
 
 const ROW_SECONDS = 0.4
@@ -22,8 +26,25 @@ const ROW_VARIANTS: Variants = {
   shown: { opacity: 1, y: 0, transition: { duration: ROW_SECONDS, ease: ROW_EASE } },
 }
 
-const FlightRow = ({ flight, price, bag }: FlightRowProps): React.JSX.Element => {
+const FlightRow = ({ flight, price, bag, highlights = [] }: FlightRowProps): React.JSX.Element => {
   const meta = [formatSchedule(flight), formatDuration(flight.durationMinutes), formatStops(flight)].join(' · ')
+  const chips =
+    highlights.length > 0 ? (
+      <div className={styles['chips']}>
+        {highlights.map((highlight) => (
+          <span
+            key={highlight}
+            className={clsx(styles['chip'], {
+              [styles['chip-fair'] ?? '']: highlight === 'fair',
+              [styles['chip-cheap'] ?? '']: highlight === 'cheap',
+              [styles['chip-fast'] ?? '']: highlight === 'fast',
+            })}
+          >
+            {HIGHLIGHT_CHIPS[highlight]}
+          </span>
+        ))}
+      </div>
+    ) : null
   const selfTransferBadge = flight.selfTransfer ? (
     <div className={styles['badges']}>
       <Badge tone="warning">Autotransferencia</Badge>
@@ -38,6 +59,7 @@ const FlightRow = ({ flight, price, bag }: FlightRowProps): React.JSX.Element =>
           <BagIndicator bag={bag} />
         </div>
         <div className={styles['meta']}>{meta}</div>
+        {chips}
         {selfTransferBadge}
       </div>
       <div className={styles['side']}>

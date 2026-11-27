@@ -25,6 +25,7 @@ const input: DayViewInput = {
   thresholds: { low: 520, mid: 640 },
   range: { min: 520, max: 760 },
   cheapestDate: '2027-03-06',
+  fairestDate: '2027-03-07',
   currency: 'USD',
   isLoading: false,
 }
@@ -75,7 +76,7 @@ describe('buildDayViews', () => {
 
   it('formats the label in the chosen currency', () => {
     const pesos = buildDayViews(monthGrid('2027-03'), { ...input, currency: 'ARS', cheapestDate: null })
-    expect(viewOf(pesos, 7)?.label).toBe('Domingo 7 de marzo, $ 640')
+    expect(viewOf(pesos, 7)?.label).toBe('Domingo 7 de marzo, $ 640, vuelo más justo del mes')
   })
 
   it('keeps bars short when there is no price range', () => {
@@ -86,6 +87,29 @@ describe('buildDayViews', () => {
   it('uses only the date as label and full-height bars while loading', () => {
     const loading = buildDayViews(monthGrid('2027-03'), { ...input, isLoading: true })
     expect(viewOf(loading, 6)).toMatchObject({ label: 'Sábado 6 de marzo', barHeightPercent: 100 })
+  })
+
+  it('marks the fairest day and adds it to the label', () => {
+    expect(viewOf(views, 7)).toMatchObject({
+      isFairest: true,
+      label: 'Domingo 7 de marzo, US$ 640, vuelo más justo del mes',
+    })
+    expect(viewOf(views, 6)?.isFairest).toBe(false)
+  })
+
+  it('labels a day that is both the cheapest and the fairest', () => {
+    const both = buildDayViews(monthGrid('2027-03'), { ...input, fairestDate: '2027-03-06' })
+    expect(viewOf(both, 6)?.label).toBe('Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes')
+  })
+
+  it('marks no day when there is no fairest date', () => {
+    const none = buildDayViews(monthGrid('2027-03'), { ...input, fairestDate: null })
+    expect(none.some((view) => view.isFairest)).toBe(false)
+  })
+
+  it('does not mark the fairest day while loading', () => {
+    const loading = buildDayViews(monthGrid('2027-03'), { ...input, isLoading: true })
+    expect(viewOf(loading, 7)).toMatchObject({ label: 'Domingo 7 de marzo' })
   })
 
   it('builds the chart flag and tooltip texts for priced days only', () => {

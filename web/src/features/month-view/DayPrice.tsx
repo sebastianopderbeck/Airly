@@ -112,23 +112,41 @@ const DayPrice = ({
     [styles['past'] ?? '']: showsPrices && day.state === 'past',
     [styles['error'] ?? '']: showsPrices && day.state === 'error',
     [styles['cheapest'] ?? '']: showsPrices && day.isCheapest,
+    [styles['fairest'] ?? '']: showsPrices && day.isFairest,
     [styles['selected'] ?? '']: isSelected,
   })
   const showsFlag = view === 'chart' && showsPrices && day.flagLabel !== null && (day.isCheapest || isSelected)
+  const showsFairMark = showsPrices && day.isFairest
+  const numberMark =
+    showsFairMark && view === 'calendar' ? (
+      <span aria-hidden="true" className={styles['number-mark']}>
+        ⚖
+      </span>
+    ) : null
   const content = isLoading ? (
     <Skeleton className={styles['skeleton']} />
   ) : (
     <>
-      <span className={styles['number']}>{day.dayNumber}</span>
+      <span className={styles['number']}>
+        {day.dayNumber}
+        {numberMark}
+      </span>
       <DayFigure state={day.state} price={day.price} dataVersion={dataVersion} formatAmount={formatAmount} />
     </>
   )
 
   const flag = showsFlag ? (
-    <span aria-hidden="true" className={styles['flag']}>
+    <span aria-hidden="true" className={clsx(styles['flag'], { [styles['flag-raised'] ?? '']: day.isFairest })}>
       {day.flagLabel}
     </span>
   ) : null
+
+  const fairMark =
+    showsFairMark && view === 'chart' ? (
+      <span aria-hidden="true" className={styles['fair-mark']}>
+        ⚖
+      </span>
+    ) : null
 
   return (
     <div className={styles['slot']} style={placement}>
@@ -154,6 +172,7 @@ const DayPrice = ({
         </motion.button>
       </Tooltip>
       {flag}
+      {fairMark}
     </div>
   )
 }

@@ -46,7 +46,7 @@ const MonthView = ({
     month: state.month,
   })
   const currency = displayCurrency(state.currency, rates)
-  const { summaries, thresholds, cheapest, range } = useMonthSummary({
+  const { summaries, thresholds, cheapest, fairestDate, range } = useMonthSummary({
     data: query.data,
     filters: state.filters,
     currency,
@@ -130,6 +130,7 @@ const MonthView = ({
               thresholds={thresholds}
               range={range}
               cheapestDate={cheapest?.date ?? null}
+              fairestDate={fairestDate}
               selectedDate={dayDate}
               view={state.view}
               currency={currency}

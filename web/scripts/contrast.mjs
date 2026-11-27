@@ -90,6 +90,7 @@ const tokenPairs = [
   ['price-low', 'price-low-bg'],
   ['price-mid', 'price-mid-bg'],
   ['price-high', 'price-high-bg'],
+  ['highlight-fast', 'highlight-fast-bg'],
   ['on-primary', 'primary'],
 ].map(([foreground, background]) => ({
   where: 'tokens',
@@ -101,6 +102,11 @@ const compositedPairs = [
   {
     where: 'active ToggleChip and Combobox option',
     foreground: token('text'),
+    background: `color-mix(in srgb, ${token('primary')} 14%, ${token('surface')})`,
+  },
+  {
+    where: 'Más justo chip',
+    foreground: token('primary'),
     background: `color-mix(in srgb, ${token('primary')} 14%, ${token('surface')})`,
   },
   {

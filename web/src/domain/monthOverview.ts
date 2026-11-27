@@ -1,5 +1,6 @@
 import type { DayResult, Flight } from '../api/types'
 import type { PriceRange } from './dayView'
+import { monthFairestDate } from './fairness'
 import type { FlightFilters } from './flightFilters'
 import { cheapestDay, summarizeMonth } from './monthPrices'
 import type { DaySummary } from './monthPrices'
@@ -10,6 +11,7 @@ export interface MonthOverview {
   summaries: DaySummary[]
   thresholds: LevelThresholds | null
   cheapest: DaySummary | null
+  fairestDate: string | null
   range: PriceRange | null
 }
 
@@ -30,6 +32,7 @@ export const monthOverview = (
     summaries,
     thresholds: levelThresholds(prices),
     cheapest: cheapestDay(summaries),
+    fairestDate: monthFairestDate(summaries, toPrice),
     range: rangeOf(prices),
   }
 }

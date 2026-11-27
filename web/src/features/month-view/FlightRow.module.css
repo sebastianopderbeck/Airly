@@ -23,6 +23,36 @@
   font-size: var(--font-size-11);
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.chip {
+  padding: calc(var(--space-1) / 2) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-11);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip-fair {
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  color: var(--color-primary);
+}
+
+.chip-cheap {
+  background: var(--color-price-low-bg);
+  color: var(--color-price-low);
+}
+
+.chip-fast {
+  background: var(--color-highlight-fast-bg);
+  color: var(--color-highlight-fast);
+}
+
 .badges {
   display: flex;
   flex-wrap: wrap;

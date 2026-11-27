@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MotionConfig } from 'motion/react'
 import type { DayResult } from '../../api/types'
 import { Button, Card } from '../../design-system'
+import { monthFairestDate } from '../../domain/fairness'
 import { DEFAULT_FILTERS } from '../../domain/flightFilters'
 import { cheapestDay, summarizeMonth } from '../../domain/monthPrices'
 import type { DaySummary } from '../../domain/monthPrices'
@@ -67,6 +68,7 @@ const StageDemo = ({ month, view, isLoading }: StageDemoProps): React.JSX.Elemen
   const prices = summaries.flatMap((summary) => (summary.minPrice === null ? [] : [summary.minPrice]))
   const range = prices.length === 0 ? null : { min: Math.min(...prices), max: Math.max(...prices) }
   const cheapest = cheapestDay(summaries)
+  const fairestDate = monthFairestDate(summaries, (flight) => flight.price)
   const selected = selectedDate?.startsWith(month) ? selectedDate : (cheapest?.date ?? null)
 
   return (
@@ -78,6 +80,7 @@ const StageDemo = ({ month, view, isLoading }: StageDemoProps): React.JSX.Elemen
           thresholds={levelThresholds(prices)}
           range={range}
           cheapestDate={cheapest?.date ?? null}
+          fairestDate={fairestDate}
           selectedDate={selected}
           view={view}
           currency="USD"

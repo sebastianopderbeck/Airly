@@ -49,6 +49,7 @@ const baseProps: PriceStageProps = {
   thresholds: levelThresholds(prices),
   range: { min: Math.min(...prices), max: Math.max(...prices) },
   cheapestDate: cheapestDay(summaries)?.date ?? null,
+  fairestDate: null,
   selectedDate: dateOf(CHEAPEST_DAY),
   view: 'calendar',
   currency: 'USD',
@@ -313,6 +314,45 @@ describe('PriceStage', () => {
       renderStage()
       await userEvent.tab()
       expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('fairest day', () => {
+    const FAIREST_DAY = 12
+    const fairestLabel = /^Viernes 12 de marzo, US\$ 660, vuelo más justo del mes$/
+
+    it('labels the fairest day and gives it the dashed outline', () => {
+      renderStage({ fairestDate: dateOf(FAIREST_DAY) })
+      const button = screen.getByRole('button', { name: fairestLabel })
+      expect(button).toHaveClass(dayClass('fairest'))
+      expect(dayButton(7)).not.toHaveClass(dayClass('fairest'))
+    })
+
+    it('puts the scale next to the day number in the calendar', () => {
+      renderStage({ fairestDate: dateOf(FAIREST_DAY) })
+      const mark = within(screen.getByRole('button', { name: fairestLabel })).getByText('⚖')
+      expect(mark).toHaveAttribute('aria-hidden', 'true')
+      expect(screen.getAllByText('⚖')).toHaveLength(1)
+    })
+
+    it('puts the scale above the bar in the chart', () => {
+      renderStage({ view: 'chart', fairestDate: dateOf(FAIREST_DAY) })
+      const mark = screen.getByText('⚖')
+      expect(mark).toHaveAttribute('aria-hidden', 'true')
+      expect(mark).toHaveClass(dayClass('fair-mark'))
+      expect(daySlot(FAIREST_DAY)).toContainElement(mark)
+      expect(screen.getAllByText('⚖')).toHaveLength(1)
+    })
+
+    it('explains the marks in a legend under the grid', () => {
+      renderStage()
+      expect(screen.getByText('★ día más barato · ⚖ día con el vuelo más justo')).toBeInTheDocument()
+    })
+
+    it('shows no scale in a month without prices', () => {
+      renderStage({ summaries: [], range: null, cheapestDate: null, fairestDate: null, selectedDate: null })
+      expect(screen.queryByText('⚖')).not.toBeInTheDocument()
+      expect(document.querySelector(`.${dayClass('fairest')}`)).toBeNull()
     })
   })
 

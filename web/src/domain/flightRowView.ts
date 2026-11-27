@@ -8,6 +8,7 @@ import type { BagIndicatorView } from './bagIndicator'
 import { BAGGAGE_POLICIES } from './baggagePolicy'
 import type { BaggagePolicy } from './baggagePolicy'
 import { convertUsd, formatPrice, priceIn } from './currency'
+import type { Highlight } from './fairness'
 import { displayPrice } from './flightPrice'
 import type { PriceOptions } from './flightPrice'
 import { routeScope } from './routeScope'
@@ -15,6 +16,7 @@ import type { RouteScope } from './routeScope'
 
 export interface FlightRowView {
   id: string
+  highlights: Highlight[]
   price: string
   bag: BagIndicatorView
 }
@@ -24,6 +26,7 @@ const flightScope = (flight: Flight): RouteScope => routeScope(flight.departure.
 export const flightRowView = (
   flight: Flight,
   options: PriceOptions,
+  highlights: Highlight[] = [],
   policies: ReadonlyMap<string, BaggagePolicy> = BAGGAGE_POLICIES,
   fees: ReadonlyMap<string, BagFee> = BAG_FEES,
 ): FlightRowView => {
@@ -36,6 +39,7 @@ export const flightRowView = (
       : null
   return {
     id: flight.id,
+    highlights,
     price: formatPrice(amount, currency),
     bag: bagIndicator(cost, estimateBaggage(flight, policies), withBag, feeLabel, flightScope(flight)),
   }
@@ -47,6 +51,7 @@ export const unpricedRowView = (
   policies: ReadonlyMap<string, BaggagePolicy> = BAGGAGE_POLICIES,
 ): FlightRowView => ({
   id: flight.id,
+  highlights: [],
   price: formatPrice(priceIn(flight, currency, rates), currency),
   bag: bagIndicator({ kind: 'unknown' }, estimateBaggage(flight, policies), withBag, null, flightScope(flight)),
 })

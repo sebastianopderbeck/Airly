@@ -53,6 +53,46 @@ describe('DayPanel', () => {
     expect(within(rows[0] as HTMLElement).getByText('US$ 520')).toBeInTheDocument()
   })
 
+  it('orders the day by fairest, cheapest and fastest with a chip each', () => {
+    const cheapA = makeFlight({ id: 'A', price: 500, durationMinutes: 1500, legs: [airline('AA', 'Alfa')] })
+    const fairB = makeFlight({ id: 'B', price: 520, durationMinutes: 1200, legs: [airline('BB', 'Bravo')] })
+    const fastC = makeFlight({ id: 'C', price: 700, durationMinutes: 900, legs: [airline('CC', 'Charlie')] })
+    renderPanel({ summary: summaryOf([cheapA, fairB, fastC]) })
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((row) => within(row).getByText(/Alfa|Bravo|Charlie/).textContent)).toEqual(['Bravo', 'Alfa', 'Charlie'])
+    expect(within(rows[0] as HTMLElement).getByText('⚖ Más justo')).toBeInTheDocument()
+    expect(within(rows[1] as HTMLElement).getByText('★ Más barato')).toBeInTheDocument()
+    expect(within(rows[2] as HTMLElement).getByText('⚡ Más rápido')).toBeInTheDocument()
+  })
+
+  it('shows the three chips together on a day with a single flight', () => {
+    renderPanel({ summary: summaryOf([makeFlight()]) })
+    const chips = screen.getByText('⚖ Más justo').parentElement
+    expect(chips).toHaveTextContent('⚖ Más justo★ Más barato⚡ Más rápido')
+    expect(screen.getAllByText(/^(⚖|★|⚡) Más /)).toHaveLength(3)
+  })
+
+  it('shows no chip on a flight that is not highlighted', () => {
+    const flights = [
+      makeFlight({ id: 'A', price: 500, durationMinutes: 1500 }),
+      makeFlight({ id: 'B', price: 520, durationMinutes: 1200 }),
+      makeFlight({ id: 'C', price: 700, durationMinutes: 900 }),
+      makeFlight({ id: 'D', price: 800, durationMinutes: 1600 }),
+    ]
+    renderPanel({ summary: summaryOf(flights) })
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[3] as HTMLElement).queryByText(/Más /)).not.toBeInTheDocument()
+  })
+
+  it('orders with the price shown when the bag filter is on', () => {
+    const american = makeFlight({ id: 'aa', price: 500, durationMinutes: 1000, legs: [airline('AA', 'American')] })
+    const generic = makeFlight({ id: 'gg', price: 505, durationMinutes: 1000, legs: [airline('ZZ', 'Otra')] })
+    renderPanel({ summary: summaryOf([american, generic]), withBag: true })
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0] as HTMLElement).getByText('Otra')).toBeInTheDocument()
+    expect(within(rows[0] as HTMLElement).getByText('★ Más barato')).toBeInTheDocument()
+  })
+
   it('renders airline, schedule line and price in a row', () => {
     renderPanel({ summary: summaryOf([makeFlight()]) })
     expect(screen.getByText('LATAM')).toBeInTheDocument()

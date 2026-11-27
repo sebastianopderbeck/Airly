@@ -73,11 +73,21 @@ export const formatDayTitle = (date: string): string => {
   return `${weekday} ${day} de ${month}`
 }
 
-export const dayAriaLabel = (date: string, price: string | null, isCheapest: boolean, state: DayState): string => {
+const FAIREST_DAY_SUFFIX = ', vuelo más justo del mes'
+
+export const dayAriaLabel = (
+  date: string,
+  price: string | null,
+  isCheapest: boolean,
+  state: DayState,
+  isFairest = false,
+): string => {
   const title = formatDayTitle(date)
   if (state === 'none') return `${title}, sin vuelos con estos filtros`
   if (state === 'error') return `${title}, no se pudo consultar`
   if (state === 'past') return `${title}, día pasado`
   const priced = `${title}, ${price}`
-  return isCheapest ? `${priced}, el más barato` : priced
+  const cheapestMark = isCheapest ? ', el más barato' : ''
+  const fairestMark = isFairest ? FAIREST_DAY_SUFFIX : ''
+  return `${priced}${cheapestMark}${fairestMark}`
 }

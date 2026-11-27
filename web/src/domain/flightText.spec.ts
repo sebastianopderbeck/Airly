@@ -71,6 +71,12 @@ describe('flightText', () => {
   it('builds day aria labels by state', () => {
     expect(dayAriaLabel('2027-03-06', 'US$ 520', true, 'ok')).toBe('Sábado 6 de marzo, US$ 520, el más barato')
     expect(dayAriaLabel('2027-03-06', 'US$ 520', false, 'ok')).toBe('Sábado 6 de marzo, US$ 520')
+    expect(dayAriaLabel('2027-03-06', 'US$ 520', false, 'ok', true)).toBe(
+      'Sábado 6 de marzo, US$ 520, vuelo más justo del mes',
+    )
+    expect(dayAriaLabel('2027-03-06', 'US$ 520', true, 'ok', true)).toBe(
+      'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes',
+    )
     expect(dayAriaLabel('2027-03-07', null, false, 'none')).toBe('Domingo 7 de marzo, sin vuelos con estos filtros')
     expect(dayAriaLabel('2027-03-08', null, false, 'error')).toBe('Lunes 8 de marzo, no se pudo consultar')
     expect(dayAriaLabel('2027-03-09', null, false, 'past')).toBe('Martes 9 de marzo, día pasado')

@@ -218,7 +218,7 @@ describe('App', () => {
     window.history.replaceState(null, '', '/?to=MAD&month=2027-03&cur=ARS')
     render(<App today={TODAY} />)
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, $ 806.000, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, $ 806.000, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '$' })).toHaveAttribute('aria-checked', 'true')
   })

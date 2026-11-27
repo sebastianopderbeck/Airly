@@ -32,6 +32,19 @@ describe('monthOverview', () => {
     expect(overview.thresholds).toEqual({ low: 610, mid: 700 })
   })
 
+  it('finds the fairest day with the given price', () => {
+    const fair = [
+      makeDay({ date: '2027-03-05', flights: [makeFlight({ id: 'a', price: 500, durationMinutes: 1500 })] }),
+      makeDay({ date: '2027-03-06', flights: [makeFlight({ id: 'b', price: 520, durationMinutes: 1200 })] }),
+      makeDay({ date: '2027-03-08', flights: [makeFlight({ id: 'c', price: 700, durationMinutes: 900 })] }),
+    ]
+    expect(monthOverview(fair, DEFAULT_FILTERS, byUsd).fairestDate).toBe('2027-03-06')
+  })
+
+  it('has no fairest day when nothing has a price', () => {
+    expect(monthOverview(days, DEFAULT_FILTERS, () => null).fairestDate).toBeNull()
+  })
+
   it('summarizes the days and finds the cheapest one', () => {
     const overview = monthOverview(days, DEFAULT_FILTERS, byUsd)
     expect(overview.summaries.map((day) => day.state)).toEqual(['past', 'ok', 'ok', 'none', 'ok'])
@@ -52,7 +65,7 @@ describe('monthOverview', () => {
 
   it('has no thresholds, range or cheapest day without prices', () => {
     const overview = monthOverview([], DEFAULT_FILTERS, byUsd)
-    expect(overview).toEqual({ summaries: [], thresholds: null, cheapest: null, range: null })
+    expect(overview).toEqual({ summaries: [], thresholds: null, cheapest: null, fairestDate: null, range: null })
   })
 })
 

@@ -35,23 +35,25 @@ const options = (withBag: boolean, currency: 'USD' | 'ARS' = 'USD') => ({
 
 describe('flightRowView', () => {
   it('shows the fee beside the plain price with the filter off', () => {
-    expect(flightRowView(withAirline('IB'), options(false), POLICIES, FEES)).toEqual({
+    expect(flightRowView(withAirline('IB'), options(false), [], POLICIES, FEES)).toEqual({
       id: 'F-IB',
+      highlights: [],
       price: 'US$ 520',
       bag: { kind: 'fee', title: 'Valija +US$ 70', detail: FEE_DETAIL },
     })
   })
 
   it('adds the fee to the price with the filter on', () => {
-    expect(flightRowView(withAirline('IB'), options(true), POLICIES, FEES)).toEqual({
+    expect(flightRowView(withAirline('IB'), options(true), [], POLICIES, FEES)).toEqual({
       id: 'F-IB',
+      highlights: [],
       price: 'US$ 590',
       bag: { kind: 'fee', title: 'Incluye valija +US$ 70', detail: FEE_DETAIL },
     })
   })
 
   it('formats price and fee in pesos', () => {
-    const view = flightRowView(withAirline('IB'), options(true, 'ARS'), POLICIES, FEES)
+    const view = flightRowView(withAirline('IB'), options(true, 'ARS'), [], POLICIES, FEES)
     expect(view.price).toBe('$ 914.500')
     expect(view.bag.title).toBe('Incluye valija +$ 108.500')
   })
@@ -82,6 +84,7 @@ describe('flightRowView', () => {
   it('prices an airline without a fee with the generic estimate', () => {
     expect(flightRowView(withAirline('ZZ'), options(true))).toEqual({
       id: 'F-ZZ',
+      highlights: [],
       price: 'US$ 580',
       bag: { kind: 'generic', title: 'Incluye valija ~+US$ 60', detail: 'Estimado genérico para vuelos intercontinentales' },
     })
@@ -89,11 +92,22 @@ describe('flightRowView', () => {
   })
 
   it('keeps the fare without bag when the cost is unknown', () => {
-    expect(flightRowView(withAirline('ZZ'), options(true), POLICIES, new Map())).toEqual({
+    expect(flightRowView(withAirline('ZZ'), options(true), [], POLICIES, new Map())).toEqual({
       id: 'F-ZZ',
+      highlights: [],
       price: 'US$ 520',
       bag: UNKNOWN_BAG,
     })
+  })
+})
+
+describe('flightRowView highlights', () => {
+  it('carries the given highlights', () => {
+    expect(flightRowView(withAirline('ZZ'), options(false), ['fair', 'cheap']).highlights).toEqual(['fair', 'cheap'])
+  })
+
+  it('has no highlights by default', () => {
+    expect(flightRowView(withAirline('ZZ'), options(false)).highlights).toEqual([])
   })
 })
 
@@ -101,6 +115,7 @@ describe('unpricedRowView', () => {
   it('shows the fare without bag and the unknown bag icon for an airline without data', () => {
     expect(unpricedRowView(withAirline('ZZ'), options(true, 'ARS'), POLICIES)).toEqual({
       id: 'F-ZZ',
+      highlights: [],
       price: '$ 806.000',
       bag: UNKNOWN_BAG,
     })
@@ -109,6 +124,7 @@ describe('unpricedRowView', () => {
   it('shows a bag known not to be included with its own icon', () => {
     expect(unpricedRowView(withAirline('IB'), options(true, 'ARS'), POLICIES)).toEqual({
       id: 'F-IB',
+      highlights: [],
       price: '$ 806.000',
       bag: NOT_INCLUDED_BAG,
     })

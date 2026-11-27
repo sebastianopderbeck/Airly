@@ -47,6 +47,8 @@
   --color-price-high: #c2281d;
   --color-price-high-bg: #ffe9e7;
   --color-price-high-bar: #f04438;
+  --color-highlight-fast: #0b6b78;
+  --color-highlight-fast-bg: #dcf4f7;
   --shadow-card: 0 4px 14px rgba(91, 76, 245, 0.1);
   --ring-selected: 0 0 0 2px rgba(91, 76, 245, 0.35);
 }
@@ -68,6 +70,8 @@
   --color-price-high: #ff7a7a;
   --color-price-high-bg: rgba(255, 92, 92, 0.1);
   --color-price-high-bar: #ff6b6b;
+  --color-highlight-fast: #5fd6e4;
+  --color-highlight-fast-bg: rgba(95, 214, 228, 0.12);
   --shadow-card: none;
   --ring-selected: 0 0 14px rgba(169, 155, 255, 0.45), 0 0 0 1px #a99bff;
 }

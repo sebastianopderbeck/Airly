@@ -21,6 +21,7 @@ export interface DayView {
   level: PriceLevel | null
   price: number | null
   isCheapest: boolean
+  isFairest: boolean
   label: string
   barHeightPercent: number
   flagLabel: string | null
@@ -32,6 +33,7 @@ export interface DayViewInput {
   thresholds: LevelThresholds | null
   range: PriceRange | null
   cheapestDate: string | null
+  fairestDate: string | null
   currency: CurrencyCode
   isLoading: boolean
 }
@@ -46,10 +48,10 @@ const levelOf = (price: number | null, thresholds: LevelThresholds | null): Pric
 const barHeight = (price: number | null, range: PriceRange | null): number =>
   range === null ? barHeightPercent(null, 0, 0) : barHeightPercent(price, range.min, range.max)
 
-const dayLabel = (summary: DaySummary, isCheapest: boolean, input: DayViewInput): string => {
+const dayLabel = (summary: DaySummary, isCheapest: boolean, isFairest: boolean, input: DayViewInput): string => {
   if (input.isLoading) return formatDayTitle(summary.date)
   const priceText = summary.minPrice === null ? null : formatPrice(summary.minPrice, input.currency)
-  return dayAriaLabel(summary.date, priceText, isCheapest, summary.state)
+  return dayAriaLabel(summary.date, priceText, isCheapest, summary.state, isFairest)
 }
 
 const toDayView = (
@@ -60,6 +62,7 @@ const toDayView = (
 ): DayView => {
   const summary = summaryByDate.get(cell.date) ?? missingSummary(cell.date)
   const isCheapest = cell.date === input.cheapestDate
+  const isFairest = cell.date === input.fairestDate
   return {
     date: cell.date,
     dayNumber: index + 1,
@@ -69,7 +72,8 @@ const toDayView = (
     level: levelOf(summary.minPrice, input.thresholds),
     price: summary.minPrice,
     isCheapest,
-    label: dayLabel(summary, isCheapest, input),
+    isFairest,
+    label: dayLabel(summary, isCheapest, isFairest, input),
     flagLabel: input.isLoading || summary.minPrice === null ? null : chartFlagLabel(summary.minPrice, input.currency, isCheapest),
     tooltip: input.isLoading || summary.minPrice === null ? null : barTooltip(cell.date, summary.minPrice, input.currency),
     barHeightPercent: input.isLoading ? LOADING_BAR_PERCENT : barHeight(summary.minPrice, input.range),

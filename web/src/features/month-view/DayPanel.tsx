@@ -4,6 +4,8 @@ import type { Variants } from 'motion/react'
 import { Button, Card, EmptyState } from '../../design-system'
 import type { CurrencyCode, FxRates } from '../../domain/currency'
 import { dayPanelKind, hiddenFlightCount, optionsSubtitle, visibleFlights } from '../../domain/dayPanel'
+import { orderDayFlights } from '../../domain/fairness'
+import { displayPrice } from '../../domain/flightPrice'
 import { flightRowView, unpricedRowView } from '../../domain/flightRowView'
 import { formatDayTitle } from '../../domain/flightText'
 import type { DaySummary } from '../../domain/monthPrices'
@@ -84,9 +86,10 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
     )
   }
 
-  const rows = visibleFlights(summary.flights, isExpanded).map((flight) => ({
+  const ranked = orderDayFlights(summary.flights, (flight) => displayPrice(flight, options))
+  const rows = visibleFlights(ranked, isExpanded).map(({ flight, highlights }) => ({
     flight,
-    ...flightRowView(flight, options),
+    ...flightRowView(flight, options, highlights),
   }))
   const hiddenCount = hiddenFlightCount(summary.flights.length, isExpanded)
 
@@ -95,8 +98,8 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
       <h4 className={styles['title']}>{title}</h4>
       <p className={styles['subtitle']}>{optionsSubtitle(summary.flights.length)}</p>
       <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
-        {rows.map(({ flight, price, bag }) => (
-          <FlightRow key={flight.id} flight={flight} price={price} bag={bag} />
+        {rows.map(({ flight, price, bag, highlights }) => (
+          <FlightRow key={flight.id} flight={flight} price={price} bag={bag} highlights={highlights} />
         ))}
       </motion.ul>
       {hiddenCount > 0 ? (

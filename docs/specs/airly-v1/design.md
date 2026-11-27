@@ -285,6 +285,7 @@ Variables CSS con dos niveles:
 | `--color-price-low` / `-bg` / `-bar` | `#067A4B` / `#E3F8EE` / `#12B76A` | `#3DDC97` / `rgba(61,220,151,.12)` / `#3DDC97` |
 | `--color-price-mid` / `-bg` / `-bar` | `#9A5B00` / `#FFF4DD` / `#F5A524` | `#FFC555` / `rgba(255,176,32,.10)` / `#FFB020` |
 | `--color-price-high` / `-bg` / `-bar` | `#C2281D` / `#FFE9E7` / `#F04438` | `#FF7A7A` / `rgba(255,92,92,.10)` / `#FF6B6B` |
+| `--color-highlight-fast` / `-bg` (chip "⚡ Más rápido") | `#0B6B78` / `#DCF4F7` | `#5FD6E4` / `rgba(95,214,228,.12)` |
 | `--shadow-card` | `0 4px 14px rgba(91,76,245,.10)` | `none` |
 | `--ring-selected` | `0 0 0 2px rgba(91,76,245,.35)` | `0 0 14px rgba(169,155,255,.45), 0 0 0 1px #A99BFF` |
 

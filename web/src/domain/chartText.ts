@@ -18,3 +18,5 @@ export const statsSummary = (stats: MonthStats, currency: CurrencyCode): string 
     `Promedio ${formatPrice(stats.average, currency)}`,
     `Máx ${formatPrice(stats.max, currency)}`,
   ].join(SEPARATOR)
+
+export const DAY_MARKS_LEGEND = '★ día más barato · ⚖ día con el vuelo más justo'

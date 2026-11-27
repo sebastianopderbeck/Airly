@@ -169,7 +169,7 @@ describe('MonthView', () => {
   it('selects cheapest day by default', async () => {
     renderMonthView()
     expect(await screen.findByRole('heading', { name: 'Sábado 6 de marzo' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -233,11 +233,11 @@ describe('MonthView', () => {
   it('prices the month with the bag', async () => {
     const { fetchMock } = renderMonthView({ month: () => jsonResponse(bagMonth()) })
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 590, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Incluye valija (+US$ 70) · est.')).not.toBeInTheDocument()
     const bagIcon = screen.getByRole('img', {
@@ -247,6 +247,39 @@ describe('MonthView', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Incluye valija +US$ 70Tarifa publicada por la aerolínea · est.')
     expect(bagIcon).not.toHaveAttribute('aria-describedby')
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(1)
+  })
+
+  it('moves the fairest day mark when the bag filter reprices the month', async () => {
+    const twoLegs = (code: string, name: string, day: number): Leg[] => [
+      leg(code, name, 'EZE', 'GRU', `2027-03-${day}T06:00:00`, `2027-03-${day}T09:00:00`),
+      leg(code, name, 'GRU', 'MAD', `2027-03-${day}T11:00:00`, `2027-03-${day}T20:00:00`),
+    ]
+    const fairMonth = makeMonth({
+      month: '2027-03',
+      days: [
+        marchDay(
+          6,
+          [makeFlight({ id: 'AR-06', price: 500, durationMinutes: 1000, legs: twoLegs('AR', 'Aerolíneas', 6) })],
+          hoursAgo(1),
+        ),
+        marchDay(
+          9,
+          [makeFlight({ id: 'ZZ-09', price: 520, durationMinutes: 1100, legs: twoLegs('ZZ', 'Zeta Air', 9) })],
+          hoursAgo(1),
+        ),
+        marchDay(
+          12,
+          [makeFlight({ id: 'ZZ-12', price: 560, durationMinutes: 1200, legs: twoLegs('ZZ', 'Zeta Air', 12) })],
+          hoursAgo(1),
+        ),
+      ],
+    })
+    renderMonthView({ month: () => jsonResponse(fairMonth) })
+    expect(await screen.findByRole('button', { name: /^Sábado 6 de marzo.*, vuelo más justo del mes$/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /vuelo más justo del mes$/ })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
+    expect(await screen.findByRole('button', { name: /^Martes 9 de marzo.*, vuelo más justo del mes$/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /vuelo más justo del mes$/ })).toHaveLength(1)
   })
 
   it('keeps cells, axis, flag and summary on whole amounts when a fee has cents', async () => {
@@ -259,7 +292,7 @@ describe('MonthView', () => {
       { view: 'chart', filters: { ...DEFAULT_FILTERS, withBag: true } },
     )
     expect(
-      await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 678, el más barato' }),
+      await screen.findByRole('button', { name: 'Viernes 12 de marzo, US$ 678, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     const plot = document.querySelector(`.${stageStyles['plot'] ?? 'missing-plot'}`)
     const axisLabels = [...(plot?.querySelectorAll(`.${stageStyles['plot-label'] ?? 'missing-label'}`) ?? [])]
@@ -283,12 +316,12 @@ describe('MonthView', () => {
     })
     renderMonthView({ month: () => jsonResponse(starMonth) })
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Martes 9 de marzo, US$ 560' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch', { name: '🧳 Precio con valija' }))
     expect(
-      await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 595, el más barato' }),
+      await screen.findByRole('button', { name: 'Martes 9 de marzo, US$ 595, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 620' })).toBeInTheDocument()
   })
@@ -296,7 +329,7 @@ describe('MonthView', () => {
   it('ARS converts with tarjeta and shows fx note', async () => {
     renderMonthView({}, { currency: 'ARS' })
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, $ 806.000, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, $ 806.000, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(within(screen.getByRole('list')).getByText('$ 806.000')).toBeInTheDocument()
     expect(
@@ -307,7 +340,7 @@ describe('MonthView', () => {
   it('keeps dollars and hides the fx note while the quote is missing', async () => {
     renderMonthView({ fx: () => jsonResponse({ code: 'FX_UNAVAILABLE', message: 'down' }, 503) }, { currency: 'ARS' })
     expect(
-      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' }),
+      await screen.findByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/^Cotización:/)).not.toBeInTheDocument()
   })
@@ -328,7 +361,7 @@ describe('MonthView', () => {
   it('warns that the prices are saved when the month comes back stale', async () => {
     renderMonthView({ month: () => jsonResponse({ ...marchMonth(), stale: true }) })
     expect(await screen.findByText('Google bloqueó la búsqueda; mostrando precios guardados')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' })).toBeInTheDocument()
   })
 
   it('warns that the prices are saved when a refresh comes back stale', async () => {
@@ -340,7 +373,7 @@ describe('MonthView', () => {
     expect(screen.queryByText('Google bloqueó la búsqueda; mostrando precios guardados')).not.toBeInTheDocument()
     await userEvent.click(refresh)
     expect(await screen.findByText('Google bloqueó la búsqueda; mostrando precios guardados')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
   })
 
@@ -352,7 +385,7 @@ describe('MonthView', () => {
     const dataVersion = queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt
     await userEvent.click(refresh)
     expect(await screen.findByText('Google bloqueó la búsqueda; mostrando precios guardados')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
     expect(queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt).toBe(dataVersion)
     expect(requestsTo(fetchMock, '/api/month')).toHaveLength(2)
@@ -369,7 +402,7 @@ describe('MonthView', () => {
     const dataVersion = queryClient.getQueryState(MARCH_KEY)?.dataUpdatedAt
     await userEvent.click(refresh)
     expect(await screen.findByText('No se pudo actualizar; mostrando precios guardados')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sábado 6 de marzo, US$ 520, el más barato, vuelo más justo del mes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Actualizar' }).parentElement).toHaveTextContent(
       'Precios de hace 2 h · Actualizar',
@@ -457,7 +490,7 @@ describe('MonthView', () => {
 
     expect(screen.getByRole('heading', { name: 'Abril 2027' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Jueves 15 de abril' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Jueves 15 de abril, US$ 450, el más barato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Jueves 15 de abril, US$ 450, el más barato, vuelo más justo del mes' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Precios de Marzo 2027' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /de marzo/ })).not.toBeInTheDocument()
     expect(screen.queryByText('US$ 99')).not.toBeInTheDocument()

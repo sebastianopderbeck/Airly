@@ -1,4 +1,4 @@
-import { barTooltip, chartFlagLabel, statsSummary } from './chartText'
+import { DAY_MARKS_LEGEND, barTooltip, chartFlagLabel, statsSummary } from './chartText'
 
 describe('chart texts', () => {
   it('prefixes the cheapest flag with a star', () => {
@@ -17,5 +17,11 @@ describe('chart texts', () => {
     expect(statsSummary({ min: 950000, average: 1000000, max: 1180000 }, 'ARS')).toBe(
       'Mín $ 950.000 · Promedio $ 1.000.000 · Máx $ 1.180.000',
     )
+  })
+})
+
+describe('day marks legend', () => {
+  it('explains the cheapest and fairest marks', () => {
+    expect(DAY_MARKS_LEGEND).toBe('★ día más barato · ⚖ día con el vuelo más justo')
   })
 })

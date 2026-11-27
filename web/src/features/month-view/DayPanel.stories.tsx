@@ -23,6 +23,7 @@ const flightsFor = (date: string, count: number): Flight[] =>
     makeFlight({
       id: `${date}-${index}`,
       price: CHEAPEST_PRICE + index * PRICE_STEP,
+      durationMinutes: 1000 + ((index * 7) % 6) * 90,
       stops: index % 3 === 0 ? 0 : 1,
       layovers: index % 3 === 0 ? [] : [{ airport: 'GRU', durationMinutes: 135 }],
       selfTransfer: index % 5 === 4,

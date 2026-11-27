@@ -7,7 +7,7 @@ import { DepartureBoard } from '../../design-system'
 import { formatCellPrice } from '../../domain/cellPrice'
 import { axisDayNumbers } from '../../domain/chartAxis'
 import { chartTicks } from '../../domain/chartScale'
-import { statsSummary } from '../../domain/chartText'
+import { DAY_MARKS_LEGEND, statsSummary } from '../../domain/chartText'
 import type { CurrencyCode } from '../../domain/currency'
 import { buildDayViews } from '../../domain/dayView'
 import type { PriceRange } from '../../domain/dayView'
@@ -31,6 +31,7 @@ export interface PriceStageProps {
   thresholds: LevelThresholds | null
   range: PriceRange | null
   cheapestDate: string | null
+  fairestDate: string | null
   selectedDate: string | null
   view: ViewMode
   currency: CurrencyCode
@@ -58,6 +59,7 @@ const PriceStage = ({
   thresholds,
   range,
   cheapestDate,
+  fairestDate,
   selectedDate,
   view,
   currency,
@@ -72,8 +74,8 @@ const PriceStage = ({
   const formatAmount = useCallback((amount: number) => formatCellPrice(amount, currency), [currency])
 
   const days = useMemo(
-    () => buildDayViews(cells, { summaries, thresholds, range, cheapestDate, currency, isLoading }),
-    [cells, summaries, thresholds, range, cheapestDate, currency, isLoading],
+    () => buildDayViews(cells, { summaries, thresholds, range, cheapestDate, fairestDate, currency, isLoading }),
+    [cells, summaries, thresholds, range, cheapestDate, fairestDate, currency, isLoading],
   )
   const axisDays = useMemo(() => axisDayNumbers(cells.length), [cells])
 
@@ -83,6 +85,7 @@ const PriceStage = ({
   const isChart = view === 'chart'
   const summary =
     isChart && !isLoading && stats !== null ? <p className={styles['summary']}>{statsSummary(stats, currency)}</p> : null
+  const legend = isLoading ? null : <p aria-hidden="true" className={styles['legend']}>{DAY_MARKS_LEGEND}</p>
   const axisColumns: CSSProperties = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const loader = isLoading ? (
     <motion.div
@@ -169,6 +172,7 @@ const PriceStage = ({
         </AnimatePresence>
         <AnimatePresence>{loader}</AnimatePresence>
       </div>
+      {legend}
       {summary}
     </div>
   )
