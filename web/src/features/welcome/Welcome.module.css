@@ -1,0 +1,269 @@
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--color-text);
+}
+
+.hero {
+  position: relative;
+  width: 310px;
+  max-width: 100%;
+  height: 96px;
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.track {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+
+.route {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: draw-route var(--route-cycle) ease-in-out infinite;
+}
+
+.origin {
+  fill: var(--color-primary);
+}
+
+.plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--color-primary);
+  offset-path: var(--route-path);
+  offset-rotate: auto;
+  offset-anchor: 11px 11px;
+  animation: fly-route var(--route-cycle) ease-in-out infinite;
+}
+
+.pin {
+  position: absolute;
+  top: 40px;
+  left: 263px;
+  color: var(--color-primary);
+  transform-origin: bottom center;
+  animation: drop-pin var(--route-cycle) ease-out infinite;
+}
+
+.dest {
+  position: absolute;
+  top: 68px;
+  right: var(--space-2);
+  font-size: var(--font-size-12);
+  font-weight: 800;
+  color: var(--color-text);
+  animation: show-name var(--route-cycle) ease-out infinite;
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-20);
+  font-weight: 800;
+}
+
+.lead {
+  margin: 0 0 var(--space-4);
+  max-width: 36ch;
+  font-size: var(--font-size-14);
+  color: var(--color-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  max-width: 520px;
+}
+
+.chip {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-slow) var(--ease-standard),
+    border-color var(--motion-slow) var(--ease-standard),
+    transform var(--motion-slow) var(--ease-standard);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.code {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  font-weight: 500;
+}
+
+.lit {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  transform: translateY(-2px);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: center;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.step {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--font-size-11);
+  font-weight: 700;
+}
+
+@keyframes draw-route {
+  0% {
+    stroke-dashoffset: 260;
+  }
+
+  55%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes fly-route {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  55% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+
+  70%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes drop-pin {
+  0%,
+  52% {
+    transform: translateY(-14px) scale(0.4);
+    opacity: 0;
+  }
+
+  62% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+
+  68%,
+  88% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes show-name {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  66%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route,
+  .plane,
+  .pin,
+  .dest {
+    animation: none;
+  }
+
+  .route {
+    stroke-dashoffset: 0;
+  }
+
+  .plane {
+    display: none;
+  }
+
+  .pin,
+  .dest {
+    opacity: 1;
+  }
+
+  .chip {
+    transition: none;
+  }
+
+  .lit {
+    transform: none;
+  }
+}

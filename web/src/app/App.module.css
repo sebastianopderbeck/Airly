@@ -1,0 +1,27 @@
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-6);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.logo {
+  margin: 0 auto 0 0;
+  font-size: var(--font-size-20);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dot {
+  color: var(--color-primary);
+}
+
+.month {
+  margin-top: var(--space-4);
+}

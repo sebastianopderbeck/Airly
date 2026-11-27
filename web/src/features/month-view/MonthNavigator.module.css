@@ -1,0 +1,11 @@
+.navigator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: 700;
+}

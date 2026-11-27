@@ -1,0 +1,27 @@
+.badge {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-11);
+  font-weight: 600;
+}
+
+.positive {
+  background: var(--color-price-low-bg);
+  color: var(--color-price-low);
+}
+
+.negative {
+  background: var(--color-price-high-bg);
+  color: var(--color-price-high);
+}
+
+.warning {
+  background: var(--color-price-mid-bg);
+  color: var(--color-price-mid);
+}
+
+.neutral {
+  background: var(--color-border);
+  color: var(--color-text-muted);
+}
