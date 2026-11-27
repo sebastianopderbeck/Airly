@@ -55,8 +55,8 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
       <section>
         <h5 className={styles['unpriced-title']}>Sin dato de valija</h5>
         <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
-          {unpricedRows.map(({ flight, price, bag }) => (
-            <FlightRow key={flight.id} flight={flight} price={price} bag={bag} />
+          {unpricedRows.map(({ flight, price, linkLabel, bag }) => (
+            <FlightRow key={flight.id} flight={flight} price={price} linkLabel={linkLabel} bag={bag} />
           ))}
         </motion.ul>
       </section>
@@ -98,8 +98,15 @@ const DayPanelBody = ({ summary, withBag, currency, rates }: DayPanelProps): Rea
       <h4 className={styles['title']}>{title}</h4>
       <p className={styles['subtitle']}>{optionsSubtitle(summary.flights.length)}</p>
       <motion.ul className={styles['list']} variants={LIST_VARIANTS} initial="hidden" animate="shown">
-        {rows.map(({ flight, price, bag, highlights }) => (
-          <FlightRow key={flight.id} flight={flight} price={price} bag={bag} highlights={highlights} />
+        {rows.map(({ flight, price, linkLabel, bag, highlights }) => (
+          <FlightRow
+            key={flight.id}
+            flight={flight}
+            price={price}
+            linkLabel={linkLabel}
+            bag={bag}
+            highlights={highlights}
+          />
         ))}
       </motion.ul>
       {hiddenCount > 0 ? (

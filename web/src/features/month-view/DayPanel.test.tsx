@@ -102,11 +102,11 @@ describe('DayPanel', () => {
 
   it('shows the bag as an icon named by cost and status', () => {
     const bag = (cost: BagCost, status: BaggageStatus) => bagIndicator(cost, status, false, null, 'intercontinental')
-    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'included' }, 'included')} />)
+    const { rerender } = render(<FlightRow flight={makeFlight()} price="US$ 520" linkLabel="LATAM, US$ 520, abre Google Flights en otra pestaña" bag={bag({ kind: 'included' }, 'included')} />)
     expect(screen.getByRole('img', { name: 'Valija incluida. Según la tarifa de la aerolínea · est.' })).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'unknown' }, 'notIncluded')} />)
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" linkLabel="LATAM, US$ 520, abre Google Flights en otra pestaña" bag={bag({ kind: 'unknown' }, 'notIncluded')} />)
     expect(screen.getByRole('img', { name: 'Sin valija incluida. Costo de la valija sin dato · est.' })).toBeInTheDocument()
-    rerender(<FlightRow flight={makeFlight()} price="US$ 520" bag={bag({ kind: 'unknown' }, 'unknown')} />)
+    rerender(<FlightRow flight={makeFlight()} price="US$ 520" linkLabel="LATAM, US$ 520, abre Google Flights en otra pestaña" bag={bag({ kind: 'unknown' }, 'unknown')} />)
     expect(screen.getByRole('img', { name: 'Valija: sin dato. No tenemos datos de esta aerolínea' })).toBeInTheDocument()
   })
 
@@ -182,7 +182,9 @@ describe('DayPanel', () => {
       within(row as HTMLElement).getByRole('img', { name: 'Valija: sin dato. No tenemos datos de esta aerolínea' }),
     ).toBeInTheDocument()
     expect(screen.getByText('estimado genérico')).toBeInTheDocument()
-    expect(within(row as HTMLElement).getByRole('link', { name: 'Ver ofertas ↗' })).toBeInTheDocument()
+    expect(
+      within(row as HTMLElement).getByRole('link', { name: 'Otra, US$ 400, abre Google Flights en otra pestaña' }),
+    ).toBeInTheDocument()
   })
 
   it('shows an unpriced flight known not to include the bag with the red icon', () => {
@@ -228,10 +230,28 @@ describe('DayPanel', () => {
 
   it('links to the booking page safely', () => {
     renderPanel({ summary: summaryOf([makeFlight()]) })
-    const link = screen.getByRole('link', { name: 'Ver ofertas ↗' })
+    const link = screen.getByRole('link', { name: 'LATAM, US$ 520, abre Google Flights en otra pestaña' })
     expect(link).toHaveAttribute('href', makeFlight().bookingUrl)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('has no "Ver ofertas" button', () => {
+    renderPanel({ summary: summaryOf([makeFlight()]) })
+    expect(screen.queryByText(/Ver ofertas/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the bag icon outside the row link, focusable on its own with its tooltip', async () => {
+    const user = userEvent.setup()
+    renderPanel({ summary: summaryOf([makeFlight()]) })
+    const link = screen.getByRole('link', { name: 'LATAM, US$ 520, abre Google Flights en otra pestaña' })
+    const icon = screen.getByRole('img', { name: /^Valija/ })
+    expect(link).not.toContainElement(icon)
+    await user.tab()
+    expect(link).toHaveFocus()
+    await user.tab()
+    expect(icon).toHaveFocus()
+    expect(await screen.findByRole('tooltip')).toBeInTheDocument()
   })
 
   it('explains an empty day', () => {

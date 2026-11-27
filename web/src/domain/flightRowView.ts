@@ -11,6 +11,7 @@ import { convertUsd, formatPrice, priceIn } from './currency'
 import type { Highlight } from './fairness'
 import { displayPrice } from './flightPrice'
 import type { PriceOptions } from './flightPrice'
+import { airlinesLabel } from './flightText'
 import { routeScope } from './routeScope'
 import type { RouteScope } from './routeScope'
 
@@ -18,8 +19,12 @@ export interface FlightRowView {
   id: string
   highlights: Highlight[]
   price: string
+  linkLabel: string
   bag: BagIndicatorView
 }
+
+const linkLabel = (flight: Flight, price: string): string =>
+  `${airlinesLabel(flight)}, ${price}, abre Google Flights en otra pestaña`
 
 const flightScope = (flight: Flight): RouteScope => routeScope(flight.departure.country, flight.arrival.country)
 
@@ -33,6 +38,7 @@ export const flightRowView = (
   const { currency, rates, withBag } = options
   const cost = bagCost(flight, policies, fees)
   const amount = displayPrice(flight, options, policies, fees) ?? priceIn(flight, currency, rates)
+  const price = formatPrice(amount, currency)
   const feeLabel =
     cost.kind === 'fee' || cost.kind === 'generic'
       ? formatPrice(convertUsd(cost.usd, flight, currency, rates), currency)
@@ -40,7 +46,8 @@ export const flightRowView = (
   return {
     id: flight.id,
     highlights,
-    price: formatPrice(amount, currency),
+    price,
+    linkLabel: linkLabel(flight, price),
     bag: bagIndicator(cost, estimateBaggage(flight, policies), withBag, feeLabel, flightScope(flight)),
   }
 }
@@ -49,9 +56,13 @@ export const unpricedRowView = (
   flight: Flight,
   { currency, rates, withBag }: PriceOptions,
   policies: ReadonlyMap<string, BaggagePolicy> = BAGGAGE_POLICIES,
-): FlightRowView => ({
-  id: flight.id,
-  highlights: [],
-  price: formatPrice(priceIn(flight, currency, rates), currency),
-  bag: bagIndicator({ kind: 'unknown' }, estimateBaggage(flight, policies), withBag, null, flightScope(flight)),
-})
+): FlightRowView => {
+  const price = formatPrice(priceIn(flight, currency, rates), currency)
+  return {
+    id: flight.id,
+    highlights: [],
+    price,
+    linkLabel: linkLabel(flight, price),
+    bag: bagIndicator({ kind: 'unknown' }, estimateBaggage(flight, policies), withBag, null, flightScope(flight)),
+  }
+}

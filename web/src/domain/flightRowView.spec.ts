@@ -38,6 +38,7 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('IB'), options(false), [], POLICIES, FEES)).toEqual({
       id: 'F-IB',
       highlights: [],
+      linkLabel: 'IB, US$ 520, abre Google Flights en otra pestaña',
       price: 'US$ 520',
       bag: { kind: 'fee', title: 'Valija +US$ 70', detail: FEE_DETAIL },
     })
@@ -47,6 +48,7 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('IB'), options(true), [], POLICIES, FEES)).toEqual({
       id: 'F-IB',
       highlights: [],
+      linkLabel: 'IB, US$ 590, abre Google Flights en otra pestaña',
       price: 'US$ 590',
       bag: { kind: 'fee', title: 'Incluye valija +US$ 70', detail: FEE_DETAIL },
     })
@@ -85,6 +87,7 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('ZZ'), options(true))).toEqual({
       id: 'F-ZZ',
       highlights: [],
+      linkLabel: 'ZZ, US$ 580, abre Google Flights en otra pestaña',
       price: 'US$ 580',
       bag: { kind: 'generic', title: 'Incluye valija ~+US$ 60', detail: 'Estimado genérico para vuelos intercontinentales' },
     })
@@ -95,6 +98,7 @@ describe('flightRowView', () => {
     expect(flightRowView(withAirline('ZZ'), options(true), [], POLICIES, new Map())).toEqual({
       id: 'F-ZZ',
       highlights: [],
+      linkLabel: 'ZZ, US$ 520, abre Google Flights en otra pestaña',
       price: 'US$ 520',
       bag: UNKNOWN_BAG,
     })
@@ -117,6 +121,7 @@ describe('unpricedRowView', () => {
       id: 'F-ZZ',
       highlights: [],
       price: '$ 806.000',
+      linkLabel: 'ZZ, $ 806.000, abre Google Flights en otra pestaña',
       bag: UNKNOWN_BAG,
     })
   })
@@ -126,11 +131,28 @@ describe('unpricedRowView', () => {
       id: 'F-IB',
       highlights: [],
       price: '$ 806.000',
+      linkLabel: 'IB, $ 806.000, abre Google Flights en otra pestaña',
       bag: NOT_INCLUDED_BAG,
     })
   })
 
   it('uses the real policies by default', () => {
     expect(unpricedRowView(withAirline('IB'), options(true)).bag).toEqual(NOT_INCLUDED_BAG)
+  })
+})
+
+describe('flightRowView linkLabel', () => {
+  it('names the link by airlines and displayed price', () => {
+    const template = makeFlight().legs[0]
+    if (!template) throw new Error('fixture without legs')
+    const flight = makeFlight({ id: 'F-X', legs: [{ ...template, airline: { code: 'UX', name: 'Air Europa' } }] })
+    expect(flightRowView(flight, options(false)).linkLabel).toBe('Air Europa, US$ 520, abre Google Flights en otra pestaña')
+    expect(flightRowView(flight, options(true, 'ARS')).linkLabel).toMatch(
+      /^Air Europa, \$ [\d.]+, abre Google Flights en otra pestaña$/,
+    )
+  })
+
+  it('also names the link of unpriced rows', () => {
+    expect(unpricedRowView(withAirline('ZZ'), options(true)).linkLabel).toBe('ZZ, US$ 520, abre Google Flights en otra pestaña')
   })
 })

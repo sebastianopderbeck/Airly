@@ -13,6 +13,7 @@ import styles from './FlightRow.module.css'
 export interface FlightRowProps {
   flight: Flight
   price: string
+  linkLabel: string
   bag: BagIndicatorView
   highlights?: Highlight[]
 }
@@ -26,7 +27,7 @@ const ROW_VARIANTS: Variants = {
   shown: { opacity: 1, y: 0, transition: { duration: ROW_SECONDS, ease: ROW_EASE } },
 }
 
-const FlightRow = ({ flight, price, bag, highlights = [] }: FlightRowProps): React.JSX.Element => {
+const FlightRow = ({ flight, price, linkLabel, bag, highlights = [] }: FlightRowProps): React.JSX.Element => {
   const meta = [formatSchedule(flight), formatDuration(flight.durationMinutes), formatStops(flight)].join(' · ')
   const chips =
     highlights.length > 0 ? (
@@ -55,7 +56,9 @@ const FlightRow = ({ flight, price, bag, highlights = [] }: FlightRowProps): Rea
     <motion.li className={styles['row']} variants={ROW_VARIANTS}>
       <div>
         <div className={styles['airline']}>
-          <span>{airlinesLabel(flight)}</span>
+          <a className={styles['link']} href={flight.bookingUrl} target="_blank" rel="noopener noreferrer" aria-label={linkLabel}>
+            {airlinesLabel(flight)}
+          </a>
           <BagIndicator bag={bag} />
         </div>
         <div className={styles['meta']}>{meta}</div>
@@ -64,9 +67,9 @@ const FlightRow = ({ flight, price, bag, highlights = [] }: FlightRowProps): Rea
       </div>
       <div className={styles['side']}>
         <div className={styles['price']}>{price}</div>
-        <a className={styles['cta']} href={flight.bookingUrl} target="_blank" rel="noopener noreferrer">
-          Ver ofertas ↗
-        </a>
+        <svg className={styles['arrow']} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </div>
     </motion.li>
   )
