@@ -82,7 +82,8 @@ Airly/
 │     ├─ domain/           TS puro + *.spec.ts (un archivo por concepto)
 │     ├─ design-system/    tokens.css, componentes base, stories
 │     └─ features/
-│        ├─ search/        barra de búsqueda, combobox de lugares
+│        ├─ search/        barra de búsqueda, combobox de lugares, borrador de la búsqueda
+│        ├─ welcome/       bienvenida sin destino: animación, destinos sugeridos, pasos
 │        └─ month-view/    calendario, gráfico, panel del día, filtros
 ├─ api/                    proyecto uv
 │  ├─ airly_api/
@@ -207,6 +208,7 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 ### Estado
 - **En la URL** (`?from=BUE&to=MAD&month=2027-03&stops=upToOne&bag=0&view=calendar&cur=USD&day=2027-03-06`): búsqueda, filtros, vista, moneda y día. Permite usar Atrás/Adelante y guardar favoritos en el navegador.
 - **En `localStorage`:** solo el tema (R7.2).
+- **Borrador de la búsqueda (en `App`):** origen, destino y mes que el usuario eligió en la barra pero todavía no buscó. Lo guarda `useSearchDraft` y lo arma `searchDraft.ts`. La barra de búsqueda solo lo muestra y lo cambia. "Buscar" y un chip de la bienvenida buscan con el mismo borrador: el chip usa el origen y el mes del borrador y su propio destino (R2.9). Cuando cambia la búsqueda confirmada (Buscar, chip, flechas del mes, Atrás/Adelante), el borrador vuelve a la búsqueda de la URL.
 - Al cargar un mes sin `day` en la URL, se elige el día más barato (R4.5).
 
 ### Capa de datos (`src/domain/`), TS puro con `*.spec.ts` al lado
@@ -216,16 +218,24 @@ La respuesta llega completa, no por partes. La animación de búsqueda cubre la 
 | `stopsFilter.ts` | `StopsFilter = 'direct' \| 'upToOne'`, valor por defecto y predicado por vuelo |
 | `baggagePolicy.ts` | Tabla `Map<AirlineCode, Record<RouteScope, BaggageStatus>>` con fuente y fecha de verificación por fila; `RouteScope = 'domestic' \| 'regional' \| 'intercontinental'` |
 | `routeScope.ts` | Tipo de vuelo a partir de países y continentes de origen y destino |
-| `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la tabla de políticas; cuando no se conoce el costo, decide entre el ícono "no incluida" y "sin dato" (R5.5) |
+| `baggageEstimate.ts` | Estado de valija de la tarifa más barata (`included` / `notIncluded` / `unknown`) según la política de la aerolínea del primer tramo, igual que `bagCost` (R5.4); cuando no se conoce el costo, decide entre el ícono "no incluida" y "sin dato" (R5.5), con el filtro apagado y en la sección "Sin dato de valija" |
 | `bagFees.ts` | Tabla `Map<AirlineCode, { byScope: Partial<Record<RouteScope, { usd; isMinimum }>>; perLeg?; source; checkedAt }>` con lo que cobra cada aerolínea por la primera valija, en US$ (R5.1). `isMinimum` marca las tarifas que la página publica como "desde"; `perLeg` marca a las aerolíneas que cobran por tramo (hoy solo AR). `genericFeeFor(scope)` = mediana de las tarifas conocidas de ese tipo de vuelo, mínimos incluidos, o `null` si no hay ninguna (R5.3) |
 | `bagCost.ts` | Costo de la valija de un vuelo: `{ kind: 'included' }`, `{ kind: 'fee', usd, isMinimum }`, `{ kind: 'generic', usd }` (mediana de las tarifas conocidas del tipo de vuelo, R5.3, nunca mínimo) o `{ kind: 'unknown' }`, con la aerolínea del primer tramo y el tipo de vuelo del itinerario (R5.2, R5.4). Si esa aerolínea cobra por tramo, la tarifa se multiplica por la cantidad de tramos que vuela (R5.1) |
-| `bagIndicator.ts` | Cómo se muestra la valija de cada vuelo (R5.5): caso (`included`, `fee`, `generic`, `notIncluded`, `unknown`), las dos líneas del tooltip, que también forman el nombre accesible, color y marca del ícono, y la leyenda del panel |
+| `bagIndicator.ts` | Cómo se muestra la valija de cada vuelo (R5.5): caso (`included`, `fee`, `generic`, `notIncluded`, `unknown`), las dos líneas del tooltip, que también forman el nombre accesible (con "desde" y "Tarifa mínima publicada…" si la tarifa es un mínimo), color y marca del ícono, y la leyenda del panel |
+| `flightRowView.ts` | Fila de cada vuelo del panel: precio formateado (con valija si el filtro está prendido) y su `bagIndicator`. `unpricedRowView` arma las filas de "Sin dato de valija" con la tarifa sin valija y el estado real de la política (R5.3) |
 | `flightPrice.ts` | Precio a mostrar de un vuelo: tarifa + valija si el filtro está prendido, convertido a la moneda elegida; `null` si con el filtro prendido no se conoce el costo de la valija (R3.3, R5.3, R5.6) |
 | `flightFilters.ts` | Filtros `{ stops, withBag }`; `matchesFilters` aplica solo las escalas (la valija ya no filtra, cambia el precio) |
 | `monthPrices.ts` | Precio mínimo por día con filtros, día más barato y estado por día (`ok`, `none`, `error`, `past`). Recibe `toPrice: (flight) => number \| null`; los vuelos con precio `null` quedan en `unpricedFlights` y no cuentan para el mínimo |
 | `priceLevel.ts` | Terciles del mes y nivel `low`/`mid`/`high` por precio (R2.2) |
-| `currency.ts` | Conversión USD→ARS: cotización `oficial` si el vuelo es de cabotaje y `tarjeta` si no; formato `es-AR` (`US$ 612`, `$ 948.600`). En pesos, los mínimos por día y los niveles se calculan sobre los valores ya convertidos |
+| `currency.ts` | Conversión USD→ARS: cotización `oficial` si el vuelo es de cabotaje y `tarjeta` si no; formato `es-AR` (`US$ 612`, `$ 948.600`). Devuelve montos enteros en las dos monedas, así celdas, eje, carteles y resumen coinciden aunque la valija tenga centavos. En pesos, los mínimos por día y los niveles se calculan sobre los valores ya convertidos |
 | `flightText.ts` | Textos de horarios (`+1`), duración (`19h 20m`) y escalas (`1 escala · GRU`) |
+| `chartScale.ts` | Eje de precios del gráfico (R2.3): mínimo, medio (redondeado) y máximo con su altura y su etiqueta compacta (`664`, `1,26k`, `950k`, `1,18M`; sin decimales debajo de mil). Descarta las marcas que repiten etiqueta |
+| `chartText.ts` | Textos del gráfico (R2.3): cartel de la barra (`★ US$ 520`), tooltip (`US$ 1.261 · Domingo 13 de diciembre`) y resumen (`Mín … · Promedio … · Máx …`) |
+| `monthStats.ts` | Mínimo, promedio redondeado y máximo de los días con precio, para el resumen del gráfico |
+| `splitFlap.ts` | Tablero de partidas (R8.1): alfabeto, giros por solapa, demoras escalonadas, ciclo de 2,8 s y armado de las solapas de origen y destino |
+| `suggestedDestinations.ts` | Destinos sugeridos de la bienvenida (R2.9), `suggestionsFor(origen)` sin el origen y `SUGGESTION_CYCLE_MS` (4 s por destino), que usan el ciclo de chips y la animación |
+| `welcomeCopy.ts` | Título, texto y pasos de la bienvenida (R2.9) |
+| `searchDraft.ts` | Borrador de la búsqueda: resuelve origen, destino y mes entre lo elegido y lo confirmado, descarta lo elegido para otra búsqueda y arma el pedido (`null` sin destino o con destino igual al origen) |
 | `monthRange.ts` | Meses permitidos (actual a +11), navegación y semanas que empiezan en lunes |
 
 > **Cambio 2026-11-26 ("Precio con valija"):** el filtro de valija dejó de filtrar vuelos y pasó a sumar el costo estimado de la primera valija (R3.3, R5). En la primera investigación, todas las aerolíneas confirmadas resultaron no incluir valija en su tarifa más barata, así que el filtro anterior dejaba el mes vacío. Nuevos módulos: `bagFees.ts`, `bagCost.ts`, `flightPrice.ts`. El chip pasa a llamarse "🧳 Precio con valija (est.)" y el panel suma una sección "Sin dato de valija".
@@ -240,8 +250,14 @@ La primera versión de la tabla de `baggagePolicy.ts` cubre las aerolíneas frec
 - `PriceStage`: contenedor donde viven los días. Cada `DayPrice` es un único elemento con `layout` de Motion, que en un modo se ubica como celda de grilla y en el otro como barra. Así la transformación de R8.3 sale gratis y no se duplica el árbol.
 - `DayPanel` y `FlightRow`: el detalle del día y cada vuelo con `Ver ofertas ↗` (`target="_blank"`, `rel="noopener noreferrer"`).
 - `BagIndicator`, `BagIcon` y `BagLegend`: el ícono de valija junto a la aerolínea, con su tooltip, y la leyenda al pie del panel (R5.5).
+- En modo gráfico, `PriceStage` dibuja el eje de precios con líneas guía y el resumen debajo, y cada `DayPrice` muestra el cartel del día más barato o elegido (oculto al lector de pantalla, que ya lee el precio en el nombre del botón) y un tooltip con precio y día (R2.3).
 - `FreshnessNote`: "Precios de hace 2 h · Actualizar" (R2.8).
-- Hooks: `useMonthFlights` (query), `useSearchState` (URL), `useFx` y `useTheme`.
+- Hooks: `useMonthFlights` (query), `useSearchState` (URL), `useSearchDraft` (borrador de la barra), `useFx` y `useTheme`.
+
+### Bienvenida (`features/welcome/`)
+- `Welcome`: se muestra en lugar del calendario cuando no hay destino (R2.9). Título, texto, chips de destinos sugeridos (botones comunes, sin `aria-pressed`) y tres pasos. Un chip busca ese destino con el origen y el mes del borrador.
+- `RouteDrawAnimation`: el avión traza la ruta en arco y cae el pin con el nombre del destino. Es decorativa (`aria-hidden`). La ruta y el período salen de TS y llegan al CSS como `--route-path` y `--route-cycle`, así el dibujo, el vuelo del avión y la rotación de chips usan los mismos valores.
+- `useSuggestionCycle`: cambia de destino cada `SUGGESTION_CYCLE_MS`. Con movimiento reducido queda en el primero y no programa timers.
 
 ### Accesibilidad (R10.4)
 - El calendario usa `role="grid"`, flechas para moverse, Enter para elegir y foco visible.
@@ -288,14 +304,14 @@ Otros tokens:
 - **Controles:** `Button` (primary, secondary, ghost, icon), `SegmentedControl` (con indicador que se desliza; lo usan Calendario/Gráfico y US$/$), `ToggleChip`, `ThemeToggle`, `CurrencyToggle`.
 - **Información:** `Badge` (Autotransferencia), `Price`, `EmptyState`.
 - **Contenedores y campos:** `Card`, `Field`, `PlaceCombobox`.
-- **Carga:** `Skeleton`, `PlaneLoader` (avión sobre ruta punteada).
-- **Ayuda contextual:** `Tooltip` (se muestra al pasar el mouse o enfocar; Escape lo cierra). Por defecto describe al disparador con `aria-describedby`. Con `describesTrigger={false}` no lo hace, para cuando el nombre accesible del disparador ya dice lo mismo que el tooltip. Lo usa `BagIndicator` (feature): ícono SVG de valija con cinco variantes de color y marca (R5.5). Como su `aria-label` ya repite las dos líneas, no agrega la descripción y el lector de pantalla no lee el texto dos veces. *(Agregado 2026-11-26.)*
+- **Carga:** `Skeleton`, `DepartureBoard` (tablero de partidas: solapas que giran letras al azar y se asientan en los códigos de la búsqueda, una tras otra, y repiten cada 2,8 s; `role="status"` con el texto "Buscando en todos los proveedores…" y solapas `aria-hidden`; con movimiento reducido muestra los códigos fijos y no programa timers).
+- **Ayuda contextual:** `Tooltip` (se muestra al pasar el mouse o enfocar; Escape lo cierra). Por defecto describe al disparador con `aria-describedby`. Con `describesTrigger={false}` no lo hace, para cuando el nombre accesible del disparador ya dice lo mismo que el tooltip. Lo usa `BagIndicator` (feature): ícono SVG de valija con cinco variantes de color y marca (R5.5). Como su `aria-label` ya repite las dos líneas, no agrega la descripción y el lector de pantalla no lee el texto dos veces. *(Agregado 2026-11-26.)* Con `disabled` no se abre. Las barras del gráfico (`DayPrice`) también lo usan con `describesTrigger={false}`, porque el nombre del botón ya dice día y precio, y con `disabled` en modo calendario o en días sin precio (R2.3).
 
 ### Animaciones (R8)
 
 | ID | Implementación |
 |---|---|
-| R8.1 | `PlaneLoader` con SVG y `offset-path` CSS; `Skeleton` con shimmer CSS en cada día |
+| R8.1 | `DepartureBoard` con `useSplitFlap` (timers que cambian una letra por vez, según `splitFlap.ts`) y un giro CSS por solapa; `Skeleton` con shimmer CSS en cada día |
 | R8.2 | `variants` de Motion con retardo por diagonal (`(columna + fila) × 45 ms`); conteo con `animate()` de Motion desde el 60 % del valor |
 | R8.3 | `layout` de Motion sobre cada `DayPrice` (posición y tamaño), con escalonado de 12 ms; número y precio se desvanecen en modo gráfico |
 | R8.4 | `AnimatePresence` con clave por día; `x: 18 → 0`; filas con `staggerChildren` |

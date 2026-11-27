@@ -38,7 +38,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 - **R2.9** CUANDO todavía no hay destino, EL SISTEMA DEBE mostrar una bienvenida en lugar del calendario, con:
   - una animación arriba: el avión despega del origen, dibuja una ruta en arco y cae un pin con el nombre de un destino sugerido. Cada vuelta (~4 s) muestra otro destino de la lista y resalta su chip;
   - el título "¿A dónde querés volar?" y el texto "Elegí un destino y te mostramos el día más barato de todo el mes.";
-  - chips con destinos sugeridos: Madrid (MAD), Miami (MIA), Río de Janeiro (RIO), Santiago (SCL), Nueva York (NYC), Roma (ROM), Bariloche (BRC) y Cancún (CUN). Se omite el que coincida con el origen. Al hacer clic en un chip se completa el destino y arranca la búsqueda (entrada nueva en el historial, como una búsqueda normal);
+  - chips con destinos sugeridos: Madrid (MAD), Miami (MIA), Río de Janeiro (RIO), Santiago (SCL), Nueva York (NYC), Roma (ROM), Bariloche (BRC) y Cancún (CUN). Se omite el que coincida con el origen. Al hacer clic en un chip se completa el destino y arranca la búsqueda con el origen y el mes elegidos en la barra, aunque todavía no se hayan buscado (entrada nueva en el historial, como una búsqueda normal);
   - tres pasos: "1 Destino · 2 Mirá el mes · 3 Elegí el día".
 
   Con movimiento reducido, la ruta aparece dibujada, el pin queda fijo en el primer destino y no hay rotación. La animación es decorativa (`aria-hidden`); los chips son botones con su nombre. *(Cambio 2026-11-26: reemplaza el texto "Elegí un destino para ver el mes"; el usuario eligió la opción "El avión traza la ruta".)*

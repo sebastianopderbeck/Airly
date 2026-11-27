@@ -24,6 +24,12 @@ npm run dev
 
 La web corre en el puerto 5173 y manda `/api` a la API, que corre en el puerto 8787.
 
+## Qué muestra
+
+- **Bienvenida.** Sin destino, en lugar del calendario aparece "¿A dónde querés volar?": un avión traza una ruta en arco y cae un pin con un destino sugerido, que cambia cada 4 segundos y resalta su chip. Los chips (Madrid, Miami, Río de Janeiro, Santiago, Nueva York, Roma, Bariloche y Cancún, sin el origen) buscan ese destino con el origen y el mes que estén elegidos en la barra, aunque todavía no hayas tocado **Buscar**. Con "Reducir movimiento" la ruta queda dibujada y el destino no cambia.
+- **Búsqueda.** Mientras se consultan los precios, un tablero de partidas gira sus letras hasta mostrar los códigos de la búsqueda (por ejemplo BUE ✈ MAD) y los días del calendario brillan en carga.
+- **Calendario y gráfico.** El calendario muestra el precio mínimo de cada día con su color y una ★ en el más barato. En **Gráfico**, cada día es una barra; a la izquierda hay un eje con el mínimo, el medio y el máximo del mes (`664`, `1,26k`, `950k`, `1,18M`) y líneas guía; el día más barato y el elegido llevan un cartel con su precio; cada barra muestra precio y día en un tooltip al pasar el mouse o enfocarla; y debajo va el resumen "Mín · Promedio · Máx". Todos los montos son enteros, también con la valija sumada.
+
 ## Comandos
 
 Desde la raíz del repo:
@@ -38,7 +44,7 @@ Desde la raíz, para la web:
 - `npm --prefix web run build`: chequea los tipos y arma la web en `web/dist/`.
 - `npm --prefix web run storybook`: abre el Design System en <http://localhost:6006>, con cada componente en tema claro y oscuro.
 - `npm --prefix web run build-storybook`: arma Storybook estático en `web/storybook-static/`.
-- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` y los fondos compuestos que usan los componentes (chips activos, badges, celdas del calendario) cumplan contraste WCAG AA (4,5:1) en los dos temas.
+- `npm --prefix web run contrast`: verifica que los pares de colores de `web/src/design-system/tokens.css` y los fondos compuestos que usan los componentes (chips activos, badges, celdas del calendario) cumplan contraste WCAG AA en los dos temas: 4,5:1 para texto y 3:1 para los íconos de valija.
 - `npx --prefix web tsc --noEmit -p web/tsconfig.app.json`: chequea los tipos sin generar archivos.
 
 Para un solo archivo de tests:
@@ -57,7 +63,7 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
 ## Google Flights, caché y bloqueos
 
 - `fli` lee la página pública de Google Flights. No es una API oficial.
-- Un mes son unas 30 consultas, una por día, y tarda unos 10 segundos. Mientras tanto, la pantalla muestra el avión y los días en carga.
+- Un mes son unas 30 consultas, una por día, y tarda unos 10 segundos. Mientras tanto, la pantalla muestra el tablero de partidas y los días en carga.
 - Cada día consultado se guarda 6 horas en `api/.data/airly.db` (SQLite, fuera de git). La cotización del dólar se guarda 1 hora. Volver a un mes dentro de ese plazo no consulta a Google.
 - **Actualizar**, debajo del calendario, pide el mes con `refresh=true`: ignora la caché y vuelve a consultar todos los días del mes. Usalo solo cuando lo necesites.
 - Si se hacen muchas consultas seguidas (muchos `refresh` o muchos meses nuevos), Google puede pedir una verificación anti-bots y bloquear la IP por un rato:
@@ -78,7 +84,7 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
   - ámbar con +, contorno punteado: se suma el estimado genérico;
   - roja tachada: no está incluida y no se sabe cuánto cuesta;
   - gris con ?: no hay dato.
-- Al pasar el mouse o enfocar el ícono con Tab, un tooltip muestra el monto y de dónde sale, por ejemplo "Incluye valija +US$ 70" y debajo "Tarifa publicada por la aerolínea · est.". Escape lo cierra. Es el mismo texto que lee el lector de pantalla. Al pie del panel del día, una leyenda explica los cinco íconos.
+- Al pasar el mouse o enfocar el ícono con Tab, un tooltip muestra el monto y de dónde sale, por ejemplo "Incluye valija +US$ 70" y debajo "Tarifa publicada por la aerolínea · est.", o "Valija desde +US$ 35" y "Tarifa mínima publicada por la aerolínea · est." cuando la aerolínea solo publica un mínimo. Escape lo cierra. Es el mismo texto que lee el lector de pantalla. Al pie del panel del día, una leyenda explica los cinco íconos.
 - Si la aerolínea no tiene tarifa de valija para ese tipo de vuelo, se usa un **estimado genérico**: la mediana de las tarifas conocidas para vuelos nacionales, regionales o intercontinentales. Solo si no hay ninguna tarifa para ese tipo de vuelo, el vuelo queda sin dato: con el filtro prendido, sale del calendario y aparece en el panel del día, bajo **Sin dato de valija**, con su tarifa sin valija. Un día con todos los vuelos sin dato se ve sin precio.
 - Hoy la tabla de tarifas tiene seis aerolíneas (JetSMART, Aerolíneas Argentinas, LATAM, American, Delta e Iberia). El resto de los vuelos usa el estimado genérico. Las tarifas cambian: revisá la fuente antes de confiar en el monto.
 - El precio puede cambiar al entrar a Google Flights o al proveedor. Por eso cada mes muestra la antigüedad de sus precios.
@@ -89,10 +95,11 @@ Busca una fecha real en Google Flights para detectar a tiempo si `fli` dejó de 
 1. `npm test`, `npm run lint`, `npx --prefix web tsc --noEmit -p web/tsconfig.app.json` y `npm --prefix web run contrast`, todo en verde.
 2. `uv --directory api run pytest -m live -v` en verde.
 3. Con `npm run dev`, abrir `http://localhost:5173/?from=BUE&to=MAD&month=<mes siguiente>` y revisar:
-   - la búsqueda muestra el avión y los días en carga, y después los precios entran en cascada;
+   - sin destino (`http://localhost:5173/`), la bienvenida anima la ruta y un chip busca ese destino con el mes elegido en la barra;
+   - la búsqueda muestra el tablero de partidas y los días en carga, y después los precios entran en cascada;
    - queda elegido el día más barato;
-   - **Directo** y **Valija** cambian los precios al instante, con un solo `GET /api/month` en la pestaña Network;
-   - **Calendario** ↔ **Gráfico** transforma cada día en su barra y mantiene el día elegido;
+   - **Directo** y **🧳 Precio con valija (est.)** cambian los precios al instante, con un solo `GET /api/month` en la pestaña Network;
+   - **Calendario** ↔ **Gráfico** transforma cada día en su barra y mantiene el día elegido; el gráfico muestra el eje, los carteles, el tooltip de cada barra y el resumen, sin decimales también con **Precio con valija**;
    - **Ver ofertas ↗** abre en otra pestaña la página del vuelo en Google Flights;
    - las flechas del mes hacen entrar el mes nuevo desde el lado tocado;
    - **US$** / **$** convierte los precios y muestra la cotización usada;
