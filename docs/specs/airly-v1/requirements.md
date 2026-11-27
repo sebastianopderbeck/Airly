@@ -28,7 +28,7 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
   - un tooltip en cada barra, al pasar el mouse o enfocarla, con el precio y el día (por ejemplo "US$ 1.261 · Domingo 13 de diciembre");
   - un resumen debajo del gráfico: "Mín US$ 664 · Promedio US$ 1.130 · Máx US$ 1.655", calculado sobre los días con precio y con los filtros y la moneda vigentes.
 
-  Los valores del eje usan formato compacto: en US$ "664" o "1,26k"; en $ "950k" o "1,18M". El cartel, el tooltip y el resumen usan el formato completo. Las barras mantienen el escalado actual (15 % para el mínimo, 100 % para el máximo). *(Cambio 2026-11-26: el usuario eligió la opción B del mockup de gráfico.)*
+  Los valores del eje usan formato compacto: en US$ "664" o "1,26k"; en $ "950k" o "1,18M". El cartel, el tooltip y el resumen usan el formato completo. Las barras mantienen el escalado actual (15 % para el mínimo, 100 % para el máximo). Las barras usan el mismo color de fondo que su celda del calendario (barato, medio o caro), con un borde de 2 px del color del precio de esa celda, para que el gráfico y el calendario se vean iguales y las barras se distingan sobre la superficie. *(Cambio 2026-11-26.)* *(Cambio 2026-11-26: el usuario eligió la opción B del mockup de gráfico.)*
 - **R2.4** CUANDO el usuario cambia entre Calendario y Gráfico, EL SISTEMA DEBE mantener el día elegido, los filtros y el panel del día.
 - **R2.5** CUANDO un día no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrarlo apagado y sin precio.
 - **R2.6** CUANDO la consulta de un día falla, EL SISTEMA DEBE mostrar ese día como "no se pudo consultar" sin romper el resto del mes.

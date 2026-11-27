@@ -1332,3 +1332,18 @@ Cubre los puntos 1, 2 y 3 del Review Focus.
   - **`linkLabel`:** tiene un spec en el dominio.
 - [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** checks en verde.
 - [ ] **Step 5: Commit.** Mensaje: `feat(web): make flight rows clickable with a side-bar hover`.
+
+### Task 32: Barras con los colores del calendario (R2.3)
+
+**Files:**
+- Modify: `web/src/features/month-view/DayPrice.module.css` (y `PriceStage.module.css` si hace falta), `web/scripts/contrast.mjs`, `PriceStage.test.tsx` si verifica clases de color
+
+**Diseño:**
+- En modo gráfico, cada barra usa `--color-price-{low,mid,high}-bg` de relleno, igual que su celda, y un borde de 2 px en `--color-price-{low,mid,high}`, el color del precio de la celda.
+- Los tokens `-bar` quedan sin uso: borrarlos de `tokens.css` y de `design.md` §7 si nada más los usa.
+- El morph celda ↔ barra mantiene el mismo color de fondo, así que la transición se ve continua.
+- `contrast.mjs` agrega el par "borde de barra sobre `--color-surface`" con umbral 3:1, en los dos temas.
+
+- [ ] **Step 1:** test o aserción que falla, si hay una clase o estilo verificable (por ejemplo la clase de nivel ya existente). Si solo cambia CSS, la verificación es `contrast` más la revisión visual.
+- [ ] **Step 2:** implementar. **Step 3:** `npm test`, lint, build, build-storybook y contrast en verde.
+- [ ] **Step 4: Commit.** Mensaje: `feat(web): color chart bars like their calendar cells`.
