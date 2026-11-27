@@ -43,6 +43,8 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
   Con movimiento reducido, la ruta aparece dibujada, el pin queda fijo en el primer destino y no hay rotación. La animación es decorativa (`aria-hidden`); los chips son botones con su nombre. *(Cambio 2026-11-26: reemplaza el texto "Elegí un destino para ver el mes"; el usuario eligió la opción "El avión traza la ruta".)*
 
+- **R2.10** EL SISTEMA DEBE marcar con ⚖ y un borde punteado el día del **vuelo más justo del mes**. Es el mismo cálculo de R4.6, pero comparando todos los vuelos con precio del mes; en empate gana el día más temprano. En modo gráfico, el ⚖ va sobre esa barra. Los precios de las celdas no cambian. Debajo del calendario hay una leyenda: "★ día más barato · ⚖ día con el vuelo más justo". El nombre accesible de ese día suma ", vuelo más justo del mes". *(Agregado 2026-11-26.)*
+
 ## R3. Filtros
 
 - **R3.1** EL SISTEMA DEBE ofrecer un filtro de escalas con dos opciones excluyentes: **Directo** y **Hasta 1 escala** (esta última por defecto).
@@ -52,11 +54,24 @@ Los requisitos usan formato EARS (`CUANDO … EL SISTEMA DEBE …`). Cada uno ti
 
 ## R4. Panel del día
 
-- **R4.1** CUANDO el usuario elige un día, EL SISTEMA DEBE mostrar a la derecha los vuelos de ese día que cumplen los filtros, del más barato al más caro.
+- **R4.1** CUANDO el usuario elige un día, EL SISTEMA DEBE mostrar a la derecha los vuelos de ese día que cumplen los filtros en este orden: primero el **más justo**, después el **más barato**, después el **más rápido** (R4.6), y luego el resto del más barato al más caro. Cada vuelo aparece una sola vez. El subtítulo dice "N opciones · más justo, más barato y más rápido primero". *(Cambio 2026-11-26.)*
 - **R4.2** Cada vuelo DEBE mostrar: aerolínea(s), horario de salida y llegada (con "+1" si llega otro día), duración total, escalas (con el aeropuerto de escala), ícono de valija estimada (R5.5) y precio.
-- **R4.3** Cada vuelo DEBE tener un botón **Ver ofertas ↗** que abre, en una pestaña nueva, la página de ese vuelo en Google Flights con la lista de proveedores que lo venden.
+- **R4.3** Toda la fila de cada vuelo DEBE ser clickeable y abrir, en una pestaña nueva, la página de ese vuelo en Google Flights con la lista de proveedores. No hay botón "Ver ofertas". Al pasar el mouse o enfocar la fila con el teclado:
+  - aparece una barra de color a la izquierda;
+  - el contenido se corre unos píxeles;
+  - el precio toma el color principal;
+  - entra una flecha › por la derecha.
+
+  El nombre accesible de la fila dice aerolínea, precio y "abre Google Flights en otra pestaña". El ícono de valija conserva su tooltip con mouse y teclado. *(Cambio 2026-11-26: el usuario eligió la opción B del mockup de filas.)*
 - **R4.4** CUANDO el día elegido no tiene vuelos que cumplan los filtros, EL SISTEMA DEBE mostrar un estado vacío que lo explique y sugiera cambiar día o filtros.
 - **R4.5** Al cargar un mes, EL SISTEMA DEBE dejar elegido el día más barato.
+
+- **R4.6** EL SISTEMA DEBE destacar tres vuelos de referencia entre los del día que cumplen los filtros, usando el precio mostrado (con valija si el filtro está prendido) y la duración total:
+  - **Más justo:** se normalizan precio y duración a 0–1 dentro del día (0 = el más barato o el más rápido; si todos son iguales, 0) y gana la menor suma. En empate gana el más barato y después el más rápido.
+  - **Más barato:** el de menor precio. En empate gana el más rápido.
+  - **Más rápido:** el de menor duración. En empate gana el más barato.
+
+  Cada uno lleva un chip: "⚖ Más justo", "★ Más barato" y "⚡ Más rápido". Un vuelo puede llevar varios chips. Los vuelos sin precio de valija conocido (sección "Sin dato de valija") no participan. *(Agregado 2026-11-26.)*
 
 ## R5. Valija estimada
 

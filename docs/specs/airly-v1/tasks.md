@@ -1210,3 +1210,125 @@ Más tests:
   - **`App`:** sin `to`, se ve "¿A dónde querés volar?". Al hacer clic en "Miami", la URL tiene `to=MIA`, el historial creció en 1 y se pidió `/api/month?…destination=MIA`.
 - [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast → todo en verde. Verificar con la API real que los 8 códigos resuelven (`curl localhost:8787/api/places?q=<código>`) mientras corre `npm run dev`. No hacer consultas de meses.
 - [ ] **Step 5: Commit.** Mensaje: `feat(web): welcome screen with suggested destinations`.
+
+---
+
+## Cambio 2026-11-26: vuelo más justo y filas clickeables (R2.10, R4.1, R4.3, R4.6)
+
+**Review Focus de este bloque**
+1. **Un solo vuelo en el día:** es a la vez el más justo, el más barato y el más rápido. Lleva los tres chips, aparece una vez y la normalización no divide por cero. → Task 29.
+2. **Todos los vuelos con el mismo precio o la misma duración:** la normalización da 0 en ese eje y decide el otro, sin `NaN`. → Task 29.
+3. **"Precio con valija" prendido:** el orden y el ⚖ del mes usan el precio con valija y excluyen los vuelos sin precio. → Tasks 29 y 30.
+4. **El ícono de valija dentro de una fila clickeable:** sigue siendo enfocable y su tooltip funciona. No queda un elemento interactivo anidado dentro de `<a>`. → Task 31.
+5. **Mes sin días con precio:** no hay ⚖ y el calendario no se rompe. → Task 30.
+
+### Task 29: Dominio del vuelo más justo
+
+**Files:**
+- Create: `web/src/domain/fairness.ts` + `fairness.spec.ts`
+- Modify: `web/src/domain/dayPanel.ts` (+ spec): `optionsSubtitle` dice "· más justo, más barato y más rápido primero"; constante de chips `HIGHLIGHT_CHIPS`
+
+**Interfaces:**
+- Consumes: `Flight` (`durationMinutes`), `DaySummary` (`flights`, `state`, `date`).
+- Produces:
+  - **`fairness.ts`:**
+    - `type Highlight = 'fair' | 'cheap' | 'fast'`
+    - `type PriceOf = (flight: Flight) => number | null`
+    - `fairestFlight(flights: readonly Flight[], priceOf: PriceOf): Flight | null`
+    - `cheapestFlight(flights, priceOf): Flight | null`
+    - `fastestFlight(flights, priceOf): Flight | null`
+    - `interface RankedFlight { flight: Flight; highlights: Highlight[] }`
+    - `orderDayFlights(flights: readonly Flight[], priceOf: PriceOf): RankedFlight[]`
+    - `monthFairestDate(summaries: readonly DaySummary[], priceOf: PriceOf): string | null`
+    - Los vuelos con `priceOf === null` se ignoran.
+  - **`dayPanel.ts`:** `HIGHLIGHT_CHIPS: Record<Highlight, string>` = `{ fair: '⚖ Más justo', cheap: '★ Más barato', fast: '⚡ Más rápido' }`.
+
+- [ ] **Step 1: Tests que fallan.** Los vuelos se arman con `makeFlight`. A=(US$ 619, 1015 min), B=(US$ 664, 715 min), C=(US$ 1085, 675 min):
+
+```ts
+expect(fairestFlight([A, B, C], p)?.id).toBe(B.id)
+expect(cheapestFlight([A, B, C], p)?.id).toBe(A.id)
+expect(fastestFlight([A, B, C], p)?.id).toBe(C.id)
+expect(orderDayFlights([C, A, B], p).map(r => [r.flight.id, r.highlights])).toEqual([[B.id, ['fair']], [A.id, ['cheap']], [C.id, ['fast']]])
+expect(orderDayFlights([A], p)).toEqual([{ flight: A, highlights: ['fair', 'cheap', 'fast'] }])
+expect(fairestFlight([A, sameDurationAsA], p)?.id).toBe(A.id)
+expect(orderDayFlights([A, B, C, D], p).at(-1)?.flight.id).toBe(D.id)
+expect(monthFairestDate(summariesOf({ '2026-12-01': [A], '2026-12-02': [B] }), p)).toBe('2026-12-02')
+expect(monthFairestDate([], p)).toBeNull()
+expect(fairestFlight([A, unpriced], (f) => (f === unpriced ? null : f.price))?.id).toBe(A.id)
+expect(optionsSubtitle(3)).toBe('3 opciones · más justo, más barato y más rápido primero')
+```
+
+Más casos:
+- `sameDurationAsA`: misma duración que A y precio mayor; con el eje de duración en 0 decide el precio, sin `NaN`.
+- D: el resto ordenado por precio después de los tres destacados.
+- Si dos vuelos empatan en la suma, gana el más barato; si siguen empatados, el más rápido.
+
+Cubre los puntos 1, 2 y 3 del Review Focus.
+
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** checks en verde (`npm test`, lint, build).
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): compute fairest, cheapest and fastest flights`.
+
+### Task 30: Chips, orden del panel y ⚖ en calendario y gráfico
+
+**Files:**
+- Modify: `web/src/domain/flightRowView.ts` (+ spec): `FlightRowView` suma `highlights: Highlight[]`
+- Modify: `web/src/domain/dayView.ts` (+ spec): `DayView` suma `isFairest: boolean` y la etiqueta suma ", vuelo más justo del mes"; `DayViewInput` suma `fairestDate: string | null`
+- Modify: `web/src/features/month-view/DayPanel.tsx`, `FlightRow.tsx` (+ css), `PriceStage.tsx`, `DayPrice.tsx` (+ css), `useMonthSummary.ts` / `MonthView.tsx` (calculan `fairestDate` con el mismo `displayPrice` que el resto), tests de `DayPanel`, `PriceStage` y `MonthView`
+- Tokens: si el chip "⚡ Más rápido" necesita un color nuevo, agregar `--color-highlight-fast` y `--color-highlight-fast-bg` en los dos temas, más el par en `contrast.mjs` (texto 4.5:1)
+
+**Interfaces:**
+- **`DayPanel`:**
+  - ordena con `orderDayFlights` usando el mismo precio mostrado;
+  - pasa `highlights` a cada fila;
+  - `FlightRow` muestra los chips en el orden fair, cheap, fast, con `HIGHLIGHT_CHIPS`;
+  - estilo de chip: fair en primario, cheap en `--color-price-low`, fast en el token nuevo.
+- **Calendario:**
+  - la celda del día con `isFairest` muestra ⚖ junto al número, con borde punteado en `--color-primary`;
+  - en modo gráfico, ⚖ va sobre la barra (`aria-hidden`);
+  - debajo de la grilla, la leyenda "★ día más barato · ⚖ día con el vuelo más justo".
+
+- [ ] **Step 1: Tests que fallan.**
+  - `DayPanel`: con A/B/C, el orden visible es B (chip "⚖ Más justo"), A ("★ Más barato") y C ("⚡ Más rápido"). Un día con un solo vuelo muestra los tres chips en una sola fila.
+  - `PriceStage`:
+    - el día marcado tiene `aria-label` que termina en ", vuelo más justo del mes" y la clase de borde punteado;
+    - la leyenda tiene el texto exacto;
+    - en modo gráfico se ve ⚖ sobre esa barra;
+    - un mes sin precios no tiene ⚖ (Review Focus 5).
+  - `MonthView`: al prender "Precio con valija", el ⚖ del mes se recalcula con el precio con valija (Review Focus 3).
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** `npm test`, lint, build, build-storybook y contrast en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): highlight fairest flight in the day panel and calendar`.
+
+### Task 31: Filas clickeables con hover "barra lateral" (R4.3)
+
+**Files:**
+- Modify: `web/src/features/month-view/FlightRow.tsx` (+ css, + test), `web/src/domain/flightRowView.ts` (+ spec): `linkLabel`
+- Modify: tests de `DayPanel` y `MonthView` que buscaban "Ver ofertas ↗"
+- Reference: opción B en `.superpowers/brainstorm/84056-1795743285/content/filas-clickeables.html`
+
+**Interfaces:**
+- **`FlightRowView`** suma `linkLabel: string`, por ejemplo `"Air Europa, US$ 724, abre Google Flights en otra pestaña"`. Se arma en el dominio.
+- **Fila con patrón "stretched link":**
+  - un `<a href={bookingUrl} target="_blank" rel="noopener noreferrer" aria-label={linkLabel}>` cuyo `::after` cubre toda la fila;
+  - el ícono de valija queda por encima del área del link (`position: relative; z-index`), sigue enfocable y su tooltip funciona;
+  - nunca hay un elemento interactivo dentro del `<a>`.
+- **Hover y `:focus-visible` del link** (`.row:hover` y `.row:has(a:focus-visible)`):
+  - barra izquierda que crece (`scaleY` 0 → 1);
+  - fondo suave del color principal;
+  - el contenido se corre 6 px;
+  - el precio pasa a `--color-primary`;
+  - la flecha › entra desde la izquierda.
+
+  Todo con tokens de movimiento y sin animación con movimiento reducido.
+- **Sin botón "Ver ofertas".**
+
+- [ ] **Step 1: Tests que fallan.**
+  - **Link de la fila:**
+    - cada fila tiene un link con nombre `linkLabel`, `href` = `bookingUrl`, `target="_blank"` y `rel="noopener noreferrer"`;
+    - no existe el texto "Ver ofertas".
+  - **Ícono de valija:**
+    - se puede enfocar con Tab de forma independiente y muestra su tooltip;
+    - no es descendiente del `<a>` (Review Focus 4).
+  - **`linkLabel`:** tiene un spec en el dominio.
+- [ ] **Step 2:** correr → FAIL. **Step 3:** implementar. **Step 4:** checks en verde.
+- [ ] **Step 5: Commit.** Mensaje: `feat(web): make flight rows clickable with a side-bar hover`.
