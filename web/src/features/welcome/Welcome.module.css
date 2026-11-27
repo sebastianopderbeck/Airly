@@ -35,7 +35,7 @@
   stroke-linecap: round;
   stroke-dasharray: 260;
   stroke-dashoffset: 260;
-  animation: draw-route 4s ease-in-out infinite;
+  animation: draw-route var(--route-cycle) ease-in-out infinite;
 }
 
 .origin {
@@ -47,10 +47,10 @@
   top: 0;
   left: 0;
   color: var(--color-primary);
-  offset-path: path("M 40 80 C 110 0, 200 0, 270 62");
+  offset-path: var(--route-path);
   offset-rotate: auto;
   offset-anchor: 11px 11px;
-  animation: fly-route 4s ease-in-out infinite;
+  animation: fly-route var(--route-cycle) ease-in-out infinite;
 }
 
 .pin {
@@ -59,7 +59,7 @@
   left: 263px;
   color: var(--color-primary);
   transform-origin: bottom center;
-  animation: drop-pin 4s ease-out infinite;
+  animation: drop-pin var(--route-cycle) ease-out infinite;
 }
 
 .dest {
@@ -69,7 +69,7 @@
   font-size: var(--font-size-12);
   font-weight: 800;
   color: var(--color-text);
-  animation: show-name 4s ease-out infinite;
+  animation: show-name var(--route-cycle) ease-out infinite;
 }
 
 .title {

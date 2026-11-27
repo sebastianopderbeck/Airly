@@ -1,4 +1,4 @@
-import { SUGGESTED_DESTINATIONS, suggestionsFor } from './suggestedDestinations'
+import { SUGGESTED_DESTINATIONS, SUGGESTION_CYCLE_MS, suggestionsFor } from './suggestedDestinations'
 
 describe('suggestionsFor', () => {
   it('returns the eight suggestions when the origin is not in the list', () => {
@@ -36,5 +36,11 @@ describe('suggestionsFor', () => {
       'Bariloche',
       'Cancún',
     ])
+  })
+})
+
+describe('SUGGESTION_CYCLE_MS', () => {
+  it('shows each suggestion for about four seconds', () => {
+    expect(SUGGESTION_CYCLE_MS).toBe(4000)
   })
 })

@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const DEFAULT_PERIOD_MS = 4000
-
-const useSuggestionCycle = (count: number, periodMs: number = DEFAULT_PERIOD_MS, reduced: boolean): number => {
+const useSuggestionCycle = (count: number, periodMs: number, reduced: boolean): number => {
   const [index, setIndex] = useState(0)
 
   useEffect(() => {

@@ -1193,7 +1193,7 @@ Más tests:
   - ciclo de 4 s sincronizado con el índice;
   - como la opción 1 del mockup `.superpowers/brainstorm/38533-1795732991/content/sin-destino-animaciones.html`;
   - tokens Índigo y `prefers-reduced-motion`.
-- **Chips:** son `button` con `aria-pressed={false}`. La clase de "iluminado" va en el chip del índice activo y es solo visual.
+- **Chips:** son `button` comunes, sin `aria-pressed`, porque no son interruptores. La clase de "iluminado" va en el chip del índice activo y es solo visual.
 
 - [ ] **Step 1: Tests que fallan.**
   - **`suggestionsFor`:**

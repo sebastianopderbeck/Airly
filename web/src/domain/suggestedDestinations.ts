@@ -1,3 +1,5 @@
+export const SUGGESTION_CYCLE_MS = 4000
+
 export interface Suggestion {
   code: string
   name: string
