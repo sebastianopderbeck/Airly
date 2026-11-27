@@ -122,6 +122,7 @@
 .bar {
   border-width: 2px;
   padding: 0;
+  transition-delay: 0s, var(--motion-morph), 0s, 0s, 0s;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
