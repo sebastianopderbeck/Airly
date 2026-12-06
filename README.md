@@ -225,3 +225,7 @@ Searches a real date (Buenos Aires to Madrid, 90 days ahead) on Google Flights t
    - the calendar works with the keyboard: Tab enters the selected day, arrow keys move and Enter selects;
    - with "Reduce motion" enabled in macOS, changes happen without animation;
    - in a 1024 px window there is no horizontal scroll and every price fits on one line, in dollars and in pesos.
+
+## License
+
+Released under the [MIT License](LICENSE).
