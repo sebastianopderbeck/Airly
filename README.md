@@ -2,6 +2,8 @@
 
 Find the cheapest day of the month to fly one way between two cities.
 
+![Airly with a sample search](docs/screenshot.png)
+
 ## Overview
 
 Airly is a personal tool that shows, for a one-way route and a month, the lowest flight price of every day, so you can spot the cheapest day at a glance. It runs entirely on your computer: a React web app (`web/`) and a small Python API (`api/`) that reads Google Flights through [`fli`](https://github.com/punitarani/fli) (published on PyPI as `flights`).
